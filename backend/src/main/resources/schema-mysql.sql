@@ -1,13 +1,13 @@
 
     create table addresses (
-        is_default boolean not null,
+        is_default bit not null,
         latitude float(53),
         longitude float(53),
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
+        created_at datetime(6),
+        updated_at datetime(6),
         postal_code varchar(10) not null,
-        id uuid not null,
-        user_id uuid not null,
+        id binary(16) not null,
+        user_id binary(16) not null,
         label varchar(50) not null,
         city varchar(100) not null,
         state varchar(100) not null,
@@ -16,133 +16,131 @@
         created_by varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table cart_items (
         quantity integer not null,
-        unit_price numeric(10,2) not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        cart_id uuid not null,
-        food_item_id uuid not null,
-        id uuid not null,
-        created_by varchar(255),
-        updated_by varchar(255),
-        primary key (id),
-        constraint uk_cart_food_item unique (cart_id, food_item_id)
-    );
-
-    create table carts (
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        restaurant_id uuid,
-        user_id uuid not null unique,
+        unit_price decimal(10,2) not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        cart_id binary(16) not null,
+        food_item_id binary(16) not null,
+        id binary(16) not null,
         created_by varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
+
+    create table carts (
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        restaurant_id binary(16),
+        user_id binary(16) not null,
+        created_by varchar(255),
+        updated_by varchar(255),
+        primary key (id)
+    ) engine=InnoDB;
 
     create table coupons (
-        discount_value numeric(10,2) not null,
-        is_active boolean not null,
-        maximum_discount numeric(10,2) not null,
-        minimum_order_amount numeric(10,2) not null,
+        discount_value decimal(10,2) not null,
+        is_active bit not null,
+        maximum_discount decimal(10,2) not null,
+        minimum_order_amount decimal(10,2) not null,
         usage_limit integer,
         used_count integer not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        valid_from timestamp(6) with time zone not null,
-        valid_until timestamp(6) with time zone not null,
-        id uuid not null,
-        code varchar(30) not null unique,
+        created_at datetime(6),
+        updated_at datetime(6),
+        valid_from datetime(6) not null,
+        valid_until datetime(6) not null,
+        id binary(16) not null,
+        code varchar(30) not null,
         created_by varchar(255),
         description varchar(255),
         updated_by varchar(255),
         discount_type enum ('FIXED','PERCENTAGE') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table deliveries (
         estimated_arrival_minutes integer,
-        assigned_at timestamp(6) with time zone,
-        created_at timestamp(6) with time zone,
-        delivered_at timestamp(6) with time zone,
-        picked_up_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        delivery_partner_id uuid,
-        id uuid not null,
-        order_id uuid not null unique,
+        assigned_at datetime(6),
+        created_at datetime(6),
+        delivered_at datetime(6),
+        picked_up_at datetime(6),
+        updated_at datetime(6),
+        delivery_partner_id binary(16),
+        id binary(16) not null,
+        order_id binary(16) not null,
         created_by varchar(255),
         updated_by varchar(255),
         status enum ('ASSIGNED','DELIVERED','OUT_FOR_DELIVERY','PICKED_UP','UNASSIGNED') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table delivery_locations (
         latitude float(53) not null,
         longitude float(53) not null,
-        recorded_at timestamp(6) with time zone not null,
-        delivery_id uuid not null,
-        id uuid not null,
+        recorded_at datetime(6) not null,
+        delivery_id binary(16) not null,
+        id binary(16) not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table delivery_partners (
         current_latitude float(53),
         current_longitude float(53),
-        is_available boolean not null,
-        is_online boolean not null,
-        rating numeric(3,1) not null,
+        is_available bit not null,
+        is_online bit not null,
+        rating decimal(3,1) not null,
         total_deliveries integer not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        user_id uuid not null unique,
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        user_id binary(16) not null,
         vehicle_number varchar(20),
         created_by varchar(255),
         updated_by varchar(255),
         vehicle_type enum ('BICYCLE','BIKE','CAR','SCOOTER') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table favorites (
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        restaurant_id uuid not null,
-        user_id uuid not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        restaurant_id binary(16) not null,
+        user_id binary(16) not null,
         created_by varchar(255),
         updated_by varchar(255),
-        primary key (id),
-        constraint uk_favorite_user_restaurant unique (user_id, restaurant_id)
-    );
+        primary key (id)
+    ) engine=InnoDB;
 
     create table food_categories (
         display_order integer not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        restaurant_id uuid not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        restaurant_id binary(16) not null,
         name varchar(100) not null,
         created_by varchar(255),
         description varchar(255),
         image varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table food_items (
-        is_available boolean not null,
-        is_bestseller boolean not null,
-        is_vegetarian boolean not null,
-        price numeric(10,2) not null,
-        rating numeric(38,2),
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        category_id uuid,
-        id uuid not null,
-        restaurant_id uuid not null,
+        is_available bit not null,
+        is_bestseller bit not null,
+        is_vegetarian bit not null,
+        price decimal(10,2) not null,
+        rating decimal(38,2),
+        created_at datetime(6),
+        updated_at datetime(6),
+        category_id binary(16),
+        id binary(16) not null,
+        restaurant_id binary(16) not null,
         name varchar(150) not null,
         created_by varchar(255),
         customizations TEXT,
@@ -151,111 +149,111 @@
         ingredients TEXT,
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table notifications (
-        is_read boolean not null,
-        created_at timestamp(6) with time zone,
-        read_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        order_id uuid,
-        user_id uuid not null,
+        is_read bit not null,
+        created_at datetime(6),
+        read_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        order_id binary(16),
+        user_id binary(16) not null,
         title varchar(150) not null,
         created_by varchar(255),
         message TEXT not null,
         updated_by varchar(255),
         type enum ('DELIVERY_UPDATE','ORDER_CANCELLED','ORDER_CONFIRMED','ORDER_DELIVERED','ORDER_OUT_FOR_DELIVERY','ORDER_PLACED','ORDER_PREPARING','PAYMENT_FAILED','PAYMENT_SUCCESS','REVIEW_CREATED') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table order_items (
         quantity integer not null,
-        total_price numeric(10,2) not null,
-        unit_price numeric(10,2) not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        food_item_id uuid,
-        id uuid not null,
-        order_id uuid not null,
+        total_price decimal(10,2) not null,
+        unit_price decimal(10,2) not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        food_item_id binary(16),
+        id binary(16) not null,
+        order_id binary(16) not null,
         created_by varchar(255),
         customizations TEXT,
         food_name varchar(255) not null,
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table orders (
-        delivery_fee numeric(10,2) not null,
-        discount numeric(10,2) not null,
-        subtotal numeric(10,2) not null,
-        tax numeric(10,2) not null,
-        total_amount numeric(10,2) not null,
-        created_at timestamp(6) with time zone,
-        placed_at timestamp(6) with time zone not null,
-        updated_at timestamp(6) with time zone,
-        coupon_id uuid,
-        delivery_address_id uuid,
-        id uuid not null,
-        restaurant_id uuid not null,
-        user_id uuid not null,
+        delivery_fee decimal(10,2) not null,
+        discount decimal(10,2) not null,
+        subtotal decimal(10,2) not null,
+        tax decimal(10,2) not null,
+        total_amount decimal(10,2) not null,
+        created_at datetime(6),
+        placed_at datetime(6) not null,
+        updated_at datetime(6),
+        coupon_id binary(16),
+        delivery_address_id binary(16),
+        id binary(16) not null,
+        restaurant_id binary(16) not null,
+        user_id binary(16) not null,
         created_by varchar(255),
         special_instructions TEXT,
         updated_by varchar(255),
         status enum ('CANCELLED','CONFIRMED','DELIVERED','OUT_FOR_DELIVERY','PICKED_UP','PLACED','PREPARING','READY_FOR_PICKUP') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table payments (
-        amount numeric(10,2) not null,
-        created_at timestamp(6) with time zone,
-        paid_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        order_id uuid not null unique,
+        amount decimal(10,2) not null,
+        created_at datetime(6),
+        paid_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        order_id binary(16) not null,
         created_by varchar(255),
         transaction_reference varchar(255),
         updated_by varchar(255),
         method enum ('CARD','CASH_ON_DELIVERY','UPI') not null,
         status enum ('FAILED','PENDING','REFUNDED','SUCCESS') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table restaurant_categories (
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        name varchar(50) not null unique,
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        name varchar(50) not null,
         created_by varchar(255),
         description varchar(255),
         image varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table restaurant_category_mapping (
-        category_id uuid not null,
-        restaurant_id uuid not null,
+        category_id binary(16) not null,
+        restaurant_id binary(16) not null,
         primary key (category_id, restaurant_id)
-    );
+    ) engine=InnoDB;
 
     create table restaurants (
-        delivery_fee numeric(10,2) not null,
+        delivery_fee decimal(10,2) not null,
         estimated_delivery_max integer,
         estimated_delivery_min integer,
-        has_offer boolean not null,
-        is_active boolean not null,
-        is_open boolean not null,
+        has_offer bit not null,
+        is_active bit not null,
+        is_open bit not null,
         latitude float(53),
         longitude float(53),
-        rating numeric(3,1) not null,
+        rating decimal(3,1) not null,
         review_count integer not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
+        created_at datetime(6),
+        updated_at datetime(6),
         price_range varchar(10),
         phone varchar(15),
-        id uuid not null,
-        owner_id uuid not null,
+        id binary(16) not null,
+        owner_id binary(16) not null,
         offer_text varchar(120),
         opening_hours varchar(120),
         name varchar(150) not null,
@@ -267,37 +265,37 @@
         logo varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table reviews (
-        rating integer not null check ((rating<=5) and (rating>=1)),
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        id uuid not null,
-        order_id uuid,
-        restaurant_id uuid not null,
-        user_id uuid not null,
+        rating integer not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        id binary(16) not null,
+        order_id binary(16),
+        restaurant_id binary(16) not null,
+        user_id binary(16) not null,
         comment TEXT,
         created_by varchar(255),
         updated_by varchar(255),
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create table users (
-        is_active boolean not null,
-        created_at timestamp(6) with time zone,
-        updated_at timestamp(6) with time zone,
-        phone varchar(15) unique,
-        id uuid not null,
+        is_active bit not null,
+        created_at datetime(6),
+        updated_at datetime(6),
+        phone varchar(15),
+        id binary(16) not null,
         name varchar(100) not null,
         created_by varchar(255),
-        email varchar(255) not null unique,
+        email varchar(255) not null,
         password_hash varchar(255) not null,
         profile_image varchar(255),
         updated_by varchar(255),
         role enum ('ADMIN','CUSTOMER','DELIVERY_PARTNER','RESTAURANT_OWNER') not null,
         primary key (id)
-    );
+    ) engine=InnoDB;
 
     create index idx_address_user 
        on addresses (user_id);
@@ -305,14 +303,32 @@
     create index idx_cart_item_cart 
        on cart_items (cart_id);
 
+    alter table cart_items 
+       add constraint uk_cart_food_item unique (cart_id, food_item_id);
+
+    alter table carts 
+       add constraint idx_cart_user unique (user_id);
+
+    alter table coupons 
+       add constraint idx_coupon_code unique (code);
+
     create index idx_delivery_partner 
        on deliveries (delivery_partner_id);
+
+    alter table deliveries 
+       add constraint idx_delivery_order unique (order_id);
 
     create index idx_delivery_location_delivery 
        on delivery_locations (delivery_id);
 
     create index idx_delivery_location_recorded 
        on delivery_locations (delivery_id, recorded_at);
+
+    alter table delivery_partners 
+       add constraint idx_delivery_partner_user unique (user_id);
+
+    alter table favorites 
+       add constraint uk_favorite_user_restaurant unique (user_id, restaurant_id);
 
     create index idx_food_category_restaurant 
        on food_categories (restaurant_id);
@@ -350,6 +366,12 @@
     create index idx_payment_order 
        on payments (order_id);
 
+    alter table payments 
+       add constraint UK8vo36cen604as7etdfwmyjsxt unique (order_id);
+
+    alter table restaurant_categories 
+       add constraint UK3rvbsp1kusejwmshr0ks2gji5 unique (name);
+
     create index idx_restaurant_name 
        on restaurants (name);
 
@@ -368,147 +390,153 @@
     create index idx_review_restaurant 
        on reviews (restaurant_id);
 
-    alter table if exists addresses 
+    alter table users 
+       add constraint idx_user_email unique (email);
+
+    alter table users 
+       add constraint idx_user_phone unique (phone);
+
+    alter table addresses 
        add constraint FK1fa36y2oqhao3wgg2rw1pi459 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists cart_items 
+    alter table cart_items 
        add constraint FKpcttvuq4mxppo8sxggjtn5i2c 
        foreign key (cart_id) 
-       references carts;
+       references carts (id);
 
-    alter table if exists cart_items 
+    alter table cart_items 
        add constraint FKjr4thtqm8skn4hjhlv3phxbbm 
        foreign key (food_item_id) 
-       references food_items;
+       references food_items (id);
 
-    alter table if exists carts 
+    alter table carts 
        add constraint FK1wwmot9772p901aismub7pd5c 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists carts 
+    alter table carts 
        add constraint FKb5o626f86h46m4s7ms6ginnop 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists deliveries 
+    alter table deliveries 
        add constraint FK9xjp2mgqndj08v4llq6mujoa1 
        foreign key (delivery_partner_id) 
-       references delivery_partners;
+       references delivery_partners (id);
 
-    alter table if exists deliveries 
+    alter table deliveries 
        add constraint FK7isx0rnbgqr1dcofd5putl6jw 
        foreign key (order_id) 
-       references orders;
+       references orders (id);
 
-    alter table if exists delivery_locations 
+    alter table delivery_locations 
        add constraint FKc5sia2995eftld4gnw2abhh9p 
        foreign key (delivery_id) 
-       references deliveries;
+       references deliveries (id);
 
-    alter table if exists delivery_partners 
+    alter table delivery_partners 
        add constraint FK6rwo25nsq7y9mm5vumhdc0l14 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists favorites 
+    alter table favorites 
        add constraint FKntby5i9ckfbhd9spu3x1ef5oo 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists favorites 
+    alter table favorites 
        add constraint FKk7du8b8ewipawnnpg76d55fus 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists food_categories 
+    alter table food_categories 
        add constraint FKfta4qxjexoafe9k4pvnq1om8n 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists food_items 
+    alter table food_items 
        add constraint FKkbih0j8307q4itpu7vr13jrf9 
        foreign key (category_id) 
-       references food_categories;
+       references food_categories (id);
 
-    alter table if exists food_items 
+    alter table food_items 
        add constraint FK1f3re9f14rtkoyghyuhx3cv9l 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists notifications 
+    alter table notifications 
        add constraint FK6og1jgdhfyqm6mk8v6a1qxias 
        foreign key (order_id) 
-       references orders;
+       references orders (id);
 
-    alter table if exists notifications 
+    alter table notifications 
        add constraint FK9y21adhxn0ayjhfocscqox7bh 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists order_items 
+    alter table order_items 
        add constraint FKbmnfj15j0ngros6mbdx7q5c01 
        foreign key (food_item_id) 
-       references food_items;
+       references food_items (id);
 
-    alter table if exists order_items 
+    alter table order_items 
        add constraint FKbioxgbv59vetrxe0ejfubep1w 
        foreign key (order_id) 
-       references orders;
+       references orders (id);
 
-    alter table if exists orders 
+    alter table orders 
        add constraint FKn1d1gkxckw648m2n2d5gx0yx5 
        foreign key (coupon_id) 
-       references coupons;
+       references coupons (id);
 
-    alter table if exists orders 
+    alter table orders 
        add constraint FK3s2t83m5ddty3rgomn94d4ht6 
        foreign key (delivery_address_id) 
-       references addresses;
+       references addresses (id);
 
-    alter table if exists orders 
+    alter table orders 
        add constraint FK2m9qulf12xm537bku3jnrrbup 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists orders 
+    alter table orders 
        add constraint FK32ql8ubntj5uh44ph9659tiih 
        foreign key (user_id) 
-       references users;
+       references users (id);
 
-    alter table if exists payments 
+    alter table payments 
        add constraint FK81gagumt0r8y3rmudcgpbk42l 
        foreign key (order_id) 
-       references orders;
+       references orders (id);
 
-    alter table if exists restaurant_category_mapping 
+    alter table restaurant_category_mapping 
        add constraint FKd30b9ynpgfff5f4x9mhm2cujp 
        foreign key (category_id) 
-       references restaurant_categories;
+       references restaurant_categories (id);
 
-    alter table if exists restaurant_category_mapping 
+    alter table restaurant_category_mapping 
        add constraint FK1yarhd40ls2kwq81btvjqnmgp 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists restaurants 
+    alter table restaurants 
        add constraint FKp5mmmypepihvmkdb83qwugr4d 
        foreign key (owner_id) 
-       references users;
+       references users (id);
 
-    alter table if exists reviews 
+    alter table reviews 
        add constraint FKqwgq1lxgahsxdspnwqfac6sv6 
        foreign key (order_id) 
-       references orders;
+       references orders (id);
 
-    alter table if exists reviews 
+    alter table reviews 
        add constraint FKsu8ow2q842enesfbqphjrfi5g 
        foreign key (restaurant_id) 
-       references restaurants;
+       references restaurants (id);
 
-    alter table if exists reviews 
+    alter table reviews 
        add constraint FKcgy7qjc1r99dp117y9en6lxye 
        foreign key (user_id) 
-       references users;
+       references users (id);
