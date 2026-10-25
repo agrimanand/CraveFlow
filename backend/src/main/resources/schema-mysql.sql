@@ -1,5 +1,8 @@
+-- CraveFlow MySQL 8.0 & TiDB Production Schema
+-- Safe execution: disables FK checks during creation
+SET FOREIGN_KEY_CHECKS = 0;
 
-    create table addresses (
+create table if not exists addresses (
         is_default bit not null,
         latitude float(53),
         longitude float(53),
@@ -18,7 +21,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table cart_items (
+    create table if not exists cart_items (
         quantity integer not null,
         unit_price decimal(10,2) not null,
         created_at datetime(6),
@@ -31,7 +34,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table carts (
+    create table if not exists carts (
         created_at datetime(6),
         updated_at datetime(6),
         id binary(16) not null,
@@ -42,7 +45,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table coupons (
+    create table if not exists coupons (
         discount_value decimal(10,2) not null,
         is_active bit not null,
         maximum_discount decimal(10,2) not null,
@@ -62,7 +65,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table deliveries (
+    create table if not exists deliveries (
         estimated_arrival_minutes integer,
         assigned_at datetime(6),
         created_at datetime(6),
@@ -78,7 +81,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table delivery_locations (
+    create table if not exists delivery_locations (
         latitude float(53) not null,
         longitude float(53) not null,
         recorded_at datetime(6) not null,
@@ -87,7 +90,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table delivery_partners (
+    create table if not exists delivery_partners (
         current_latitude float(53),
         current_longitude float(53),
         is_available bit not null,
@@ -105,7 +108,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table favorites (
+    create table if not exists favorites (
         created_at datetime(6),
         updated_at datetime(6),
         id binary(16) not null,
@@ -116,7 +119,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table food_categories (
+    create table if not exists food_categories (
         display_order integer not null,
         created_at datetime(6),
         updated_at datetime(6),
@@ -130,7 +133,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table food_items (
+    create table if not exists food_items (
         is_available bit not null,
         is_bestseller bit not null,
         is_vegetarian bit not null,
@@ -151,7 +154,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table notifications (
+    create table if not exists notifications (
         is_read bit not null,
         created_at datetime(6),
         read_at datetime(6),
@@ -167,7 +170,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table order_items (
+    create table if not exists order_items (
         quantity integer not null,
         total_price decimal(10,2) not null,
         unit_price decimal(10,2) not null,
@@ -183,7 +186,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table orders (
+    create table if not exists orders (
         delivery_fee decimal(10,2) not null,
         discount decimal(10,2) not null,
         subtotal decimal(10,2) not null,
@@ -204,7 +207,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table payments (
+    create table if not exists payments (
         amount decimal(10,2) not null,
         created_at datetime(6),
         paid_at datetime(6),
@@ -219,7 +222,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table restaurant_categories (
+    create table if not exists restaurant_categories (
         created_at datetime(6),
         updated_at datetime(6),
         id binary(16) not null,
@@ -231,13 +234,13 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table restaurant_category_mapping (
+    create table if not exists restaurant_category_mapping (
         category_id binary(16) not null,
         restaurant_id binary(16) not null,
         primary key (category_id, restaurant_id)
     ) engine=InnoDB;
 
-    create table restaurants (
+    create table if not exists restaurants (
         delivery_fee decimal(10,2) not null,
         estimated_delivery_max integer,
         estimated_delivery_min integer,
@@ -267,7 +270,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table reviews (
+    create table if not exists reviews (
         rating integer not null,
         created_at datetime(6),
         updated_at datetime(6),
@@ -281,7 +284,7 @@
         primary key (id)
     ) engine=InnoDB;
 
-    create table users (
+    create table if not exists users (
         is_active bit not null,
         created_at datetime(6),
         updated_at datetime(6),
@@ -540,3 +543,5 @@
        add constraint FKcgy7qjc1r99dp117y9en6lxye 
        foreign key (user_id) 
        references users (id);
+
+SET FOREIGN_KEY_CHECKS = 1;
