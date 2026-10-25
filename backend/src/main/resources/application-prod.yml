@@ -35,7 +35,7 @@ spring:
       schema-locations: classpath:schema-mysql.sql
 
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${PORT:${SERVER_PORT:8081}}
   servlet:
     context-path: /api
 

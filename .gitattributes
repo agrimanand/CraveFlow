@@ -1,0 +1,11 @@
+# Auto-detect text files and normalize line endings
+* text=auto
+
+# Ensure Unix shell scripts keep LF line endings across platforms
+*.sh text eol=lf
+mvnw text eol=lf
+backend/mvnw text eol=lf
+
+# Windows batch files keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
