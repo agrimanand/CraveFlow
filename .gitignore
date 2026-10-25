@@ -1,0 +1,38 @@
+# Environment secrets
+.env
+.env.*
+.env.local
+!.env.example
+**/.env
+**/.env.*
+**/.env.local
+!**/.env.example
+
+# Java and Maven
+target/
+**/target/
+*.class
+
+# Node and frontend builds
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+**/.vite/
+
+# IDE and operating system
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+**/*.log
+error.txt
+startup-error.txt
+TestDB.*
+\[Help*
+staged-files.txt

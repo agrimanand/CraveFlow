@@ -1,0 +1,37 @@
+import { apiClient } from './client'
+import type { OrderResponseDto, PagedResponse, OrderSummaryResponseDto } from '@/types'
+
+export interface PlaceOrderRequest {
+  deliveryAddressId: string;
+  specialInstructions?: string;
+  couponCode?: string;
+}
+
+export const orderApi = {
+  placeOrder: async (request: PlaceOrderRequest) => {
+    const { data } = await apiClient.post<OrderResponseDto>('/orders', request)
+    return data
+  },
+
+  getCustomerOrders: async (page = 0, size = 10) => {
+    const { data } = await apiClient.get<PagedResponse<OrderSummaryResponseDto>>('/orders', {
+      params: { page, size }
+    })
+    return data
+  },
+
+  getOrderById: async (id: string) => {
+    const { data } = await apiClient.get<OrderResponseDto>(`/orders/${id}`)
+    return data
+  },
+
+  cancelOrder: async (id: string) => {
+    const { data } = await apiClient.patch<OrderResponseDto>(`/orders/${id}/cancel`)
+    return data
+  },
+
+  getTracking: async (id: string) => {
+    const { data } = await apiClient.get<any>(`/orders/${id}/tracking`)
+    return data
+  }
+}
