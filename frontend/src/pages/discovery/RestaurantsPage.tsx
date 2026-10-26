@@ -63,6 +63,7 @@ export function RestaurantsPage() {
 
       if (filters.minRating) params.rating = filters.minRating
       if (filters.maxDeliveryTime) params.maxDeliveryTime = filters.maxDeliveryTime
+      if (filters.vegetarianOnly) params.vegetarianOnly = true
       
       if (location) {
         params.userLat = location.lat

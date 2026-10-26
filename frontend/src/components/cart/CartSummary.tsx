@@ -7,6 +7,7 @@ import { cn } from '@/utils'
 interface CartSummaryProps {
   subtotal: number
   deliveryFee: number
+  platformFee?: number
   taxes: number
   discount: number
   total: number
@@ -17,6 +18,7 @@ interface CartSummaryProps {
 export function CartSummary({
   subtotal,
   deliveryFee,
+  platformFee = 5.0,
   taxes,
   discount,
   total,
@@ -42,7 +44,11 @@ export function CartSummary({
           </span>
         </div>
         <div className="flex justify-between">
-          <span className="text-[var(--text-secondary)]">Taxes (GST 5%)</span>
+          <span className="text-[var(--text-secondary)]">Platform fee</span>
+          <span className="text-[var(--text-primary)]">₹{formatMoney(platformFee)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[var(--text-secondary)]">Taxes (GST)</span>
           <span className="text-[var(--text-primary)]">₹{formatMoney(taxes)}</span>
         </div>
         {discount > 0 && (

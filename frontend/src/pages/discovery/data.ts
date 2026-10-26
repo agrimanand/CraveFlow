@@ -308,15 +308,24 @@ export const restaurants: RestaurantData[] = [
 
 export const categoryList = [
   'All',
-  'Burgers',
+  'North Indian and Mughlai',
+  'Punjabi and Tandoori',
+  'Biryani',
+  'South Indian',
   'Pizza',
-  'Asian',
-  'Indian',
-  'Mexican',
-  'Sushi',
-  'Healthy',
-  'Desserts',
-  'Coffee',
+  'Italian and Pasta',
+  'Burgers and American Fast Food',
+  'Chinese',
+  'Asian and Sushi',
+  'Momos and Tibetan',
+  'Rolls and Wraps',
+  'Street Food and Chaat',
+  'Dhaba and Thali',
+  'Kebab and Grill',
+  'Café and Sandwiches',
+  'Bakery',
+  'Desserts and Ice Cream',
+  'Healthy Food and Beverages',
 ] as const
 
 export type CategoryName = typeof categoryList[number]

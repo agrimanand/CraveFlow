@@ -16,6 +16,10 @@ import java.util.UUID;
 @Repository
 public interface RestaurantRepository extends JpaRepository<Restaurant, UUID>, JpaSpecificationExecutor<Restaurant> {
 
+    Optional<Restaurant> findByName(String name);
+
+    boolean existsByName(String name);
+
     Page<Restaurant> findByIsActiveTrue(Pageable pageable);
 
     List<Restaurant> findByOwnerId(UUID ownerId);

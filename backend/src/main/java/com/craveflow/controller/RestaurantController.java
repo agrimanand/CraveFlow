@@ -66,6 +66,9 @@ public class RestaurantController {
             @Parameter(description = "Cuisine / category filter, e.g. 'Burgers', 'Asian', 'Indian'")
             @RequestParam(required = false) String cuisine,
 
+            @Parameter(description = "Filter restaurants having vegetarian items")
+            @RequestParam(required = false) Boolean vegetarianOnly,
+
             @Parameter(description = "User's current latitude for distance calculation")
             @RequestParam(required = false) Double userLat,
 
@@ -73,7 +76,7 @@ public class RestaurantController {
             @RequestParam(required = false) Double userLng
     ) {
         PagedResponse<RestaurantResponse> response = restaurantService.getRestaurants(
-                query, page, size, sort, rating, maxDeliveryTime, priceRange, openNow, cuisine, userLat, userLng
+                query, page, size, sort, rating, maxDeliveryTime, priceRange, openNow, cuisine, vegetarianOnly, userLat, userLng
         );
         return ResponseEntity.ok(response);
     }

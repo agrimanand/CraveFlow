@@ -45,6 +45,19 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Calculate itemized bill", description = "Recalculates food subtotal, delivery fee, taxes, discount, and total for the user's cart")
+    @ApiResponse(responseCode = "200", description = "Itemized bill calculation")
+    @ApiResponse(responseCode = "400", description = "Empty cart or invalid coupon")
+    @PostMapping("/calculate-bill")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<BillSummaryDto> calculateBill(
+            Authentication authentication,
+            @RequestBody(required = false) CalculateBillRequest request
+    ) {
+        BillSummaryDto bill = orderService.calculateBill(authentication.getName(), request);
+        return ResponseEntity.ok(bill);
+    }
+
     @Operation(summary = "Get customer order history", description = "Returns paginated list of orders placed by the authenticated customer")
     @ApiResponse(responseCode = "200", description = "Customer order history")
     @ApiResponse(responseCode = "400", description = "Invalid pagination parameters")

@@ -66,6 +66,23 @@ public class RestaurantService {
             Double userLat,
             Double userLng
     ) {
+        return getRestaurants(query, page, size, sortBy, minRating, maxDeliveryTime, priceRange, openNow, cuisine, false, userLat, userLng);
+    }
+
+    public PagedResponse<RestaurantResponse> getRestaurants(
+            String query,
+            int page,
+            int size,
+            String sortBy,
+            BigDecimal minRating,
+            Integer maxDeliveryTime,
+            String priceRange,
+            Boolean openNow,
+            String cuisine,
+            Boolean vegetarianOnly,
+            Double userLat,
+            Double userLng
+    ) {
         Specification<Restaurant> spec = Specification.where(RestaurantSpecification.isActive());
 
         if (query != null && !query.isBlank()) {
@@ -85,6 +102,9 @@ public class RestaurantService {
         }
         if (Boolean.TRUE.equals(openNow)) {
             spec = spec.and(RestaurantSpecification.isOpen());
+        }
+        if (Boolean.TRUE.equals(vegetarianOnly)) {
+            spec = spec.and(RestaurantSpecification.hasVegetarianDishes());
         }
 
         Sort sort = resolveSort(sortBy);

@@ -52,6 +52,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
     private final DeliveryRepository deliveryRepository;
+    private final PricingService pricingService;
 
     public OrderService(OrderRepository orderRepository,
                         CartRepository cartRepository,
@@ -62,7 +63,8 @@ public class OrderService {
                         OrderMapper orderMapper,
                         NotificationService notificationService,
                         SimpMessagingTemplate messagingTemplate,
-                        DeliveryRepository deliveryRepository) {
+                        DeliveryRepository deliveryRepository,
+                        PricingService pricingService) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.userRepository = userRepository;
@@ -73,6 +75,7 @@ public class OrderService {
         this.notificationService = notificationService;
         this.messagingTemplate = messagingTemplate;
         this.deliveryRepository = deliveryRepository;
+        this.pricingService = pricingService;
     }
 
     @Transactional
@@ -183,29 +186,28 @@ public class OrderService {
         order.setItems(orderItems);
         order.setSubtotal(subtotal);
 
-        BigDecimal deliveryFee = new BigDecimal("30.00");
-        if (distance > 3.0) {
-            double extraKm = distance - 3.0;
-            BigDecimal extraFee = new BigDecimal("10.00").multiply(BigDecimal.valueOf(Math.ceil(extraKm)));
-            deliveryFee = deliveryFee.add(extraFee);
+        // Server-side recalculation and itemized bill calculation using PricingService
+        BillSummaryDto bill = pricingService.calculateBill(
+                subtotal,
+                freshRestaurant,
+                address.getLatitude(),
+                address.getLongitude(),
+                request.couponCode()
+        );
+
+        BigDecimal deliveryAndPlatformFee = bill.deliveryFee().add(bill.platformFee()).setScale(2, RoundingMode.HALF_UP);
+        order.setDeliveryFee(deliveryAndPlatformFee);
+        order.setTax(bill.totalTax());
+        order.setDiscount(bill.discount());
+        order.setTotalAmount(bill.totalAmount());
+
+        if (bill.couponCode() != null) {
+            couponRepository.findByCode(bill.couponCode()).ifPresent(c -> {
+                order.setCoupon(c);
+                c.setUsedCount(c.getUsedCount() + 1);
+                couponRepository.save(c);
+            });
         }
-        deliveryFee = deliveryFee.setScale(2, RoundingMode.HALF_UP);
-        
-        order.setDeliveryFee(deliveryFee);
-
-        BigDecimal tax = subtotal.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
-        order.setTax(tax);
-
-        // Optional Coupon handling
-        BigDecimal discount = BigDecimal.ZERO;
-        if (request.couponCode() != null && !request.couponCode().isBlank()) {
-            discount = applyCoupon(request.couponCode().trim(), subtotal, order);
-        }
-        order.setDiscount(discount);
-
-        BigDecimal totalAmount = subtotal.add(deliveryFee).add(tax).subtract(discount)
-                .max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-        order.setTotalAmount(totalAmount);
 
         Order savedOrder = orderRepository.save(order);
 
@@ -228,6 +230,49 @@ public class OrderService {
         }
 
         return orderMapper.toResponseDto(savedOrder);
+    }
+
+    @Transactional(readOnly = true)
+    public BillSummaryDto calculateBill(String userEmail, CalculateBillRequest request) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        Cart cart = cartRepository.findByUserIdWithItems(user.getId())
+                .orElseThrow(() -> new BadRequestException("Cart is empty."));
+
+        if (cart.getItems() == null || cart.getItems().isEmpty()) {
+            throw new BadRequestException("Cart is empty.");
+        }
+
+        Restaurant restaurant = cart.getRestaurant();
+        if (restaurant == null) {
+            throw new BadRequestException("Cart is not associated with any restaurant.");
+        }
+
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (CartItem item : cart.getItems()) {
+            FoodItem foodItem = item.getFoodItem();
+            if (foodItem != null && foodItem.isAvailable()) {
+                subtotal = subtotal.add(foodItem.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            }
+        }
+
+        Double lat = null;
+        Double lng = null;
+        if (request != null && request.deliveryAddressId() != null) {
+            Address address = addressRepository.findById(request.deliveryAddressId())
+                    .orElse(null);
+            if (address != null) {
+                lat = address.getLatitude();
+                lng = address.getLongitude();
+            }
+        }
+
+        String couponCode = (request != null && request.couponCode() != null && !request.couponCode().isBlank())
+                ? request.couponCode().trim()
+                : null;
+
+        return pricingService.calculateBill(subtotal, restaurant, lat, lng, couponCode);
     }
 
     @Transactional(readOnly = true)

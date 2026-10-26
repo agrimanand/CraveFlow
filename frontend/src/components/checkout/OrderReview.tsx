@@ -17,7 +17,7 @@ const paymentLabels: Record<PaymentMethod, string> = {
 }
 
 export function OrderReview({ addressLabel, addressText, paymentMethod, instructions }: OrderReviewProps) {
-  const { items } = useCart()
+  const { items, restaurantName } = useCart()
 
   return (
     <div className="space-y-5">
@@ -27,7 +27,7 @@ export function OrderReview({ addressLabel, addressText, paymentMethod, instruct
       <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] space-y-3">
         <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
           <Store size={14} className="text-[var(--text-tertiary)]" />
-          The Burger House
+          {restaurantName || 'Restaurant'}
         </div>
         <div className="border-t border-[var(--border-secondary)]" />
         {items.map((item) => (

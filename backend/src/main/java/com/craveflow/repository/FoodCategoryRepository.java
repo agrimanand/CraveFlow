@@ -13,6 +13,8 @@ public interface FoodCategoryRepository extends JpaRepository<FoodCategory, UUID
 
     List<FoodCategory> findByRestaurantIdOrderByDisplayOrderAsc(UUID restaurantId);
 
+    Optional<FoodCategory> findByRestaurantIdAndName(UUID restaurantId, String name);
+
     /** Scoped lookup so a category from another restaurant is never returned. */
     Optional<FoodCategory> findByIdAndRestaurantId(UUID id, UUID restaurantId);
 

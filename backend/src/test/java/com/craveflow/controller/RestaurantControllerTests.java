@@ -64,7 +64,7 @@ class RestaurantControllerTests {
 
     @Test
     void getRestaurants_returnsPagedResponse() throws Exception {
-        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(samplePage());
 
         mockMvc.perform(get("/restaurants"))
@@ -80,7 +80,7 @@ class RestaurantControllerTests {
 
     @Test
     void getRestaurants_withPagination() throws Exception {
-        when(restaurantService.getRestaurants(null, 1, 6, null, null, null, null, null, null, null, null))
+        when(restaurantService.getRestaurants(null, 1, 6, null, null, null, null, null, null, null, null, null))
                 .thenReturn(new PagedResponse<>(Collections.emptyList(), 1, 6, 0, 0, false));
 
         mockMvc.perform(get("/restaurants?page=1&size=6"))
@@ -91,7 +91,7 @@ class RestaurantControllerTests {
 
     @Test
     void getRestaurants_withRatingFilter() throws Exception {
-        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), any(), eq(new BigDecimal("4.5")), any(), any(), any(), any(), any(), any()))
+        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), any(), eq(new BigDecimal("4.5")), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(samplePage());
 
         mockMvc.perform(get("/restaurants?rating=4.5"))
@@ -101,7 +101,7 @@ class RestaurantControllerTests {
 
     @Test
     void getRestaurants_withSort() throws Exception {
-        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), eq("fastest"), any(), any(), any(), any(), any(), any(), any()))
+        when(restaurantService.getRestaurants(any(), anyInt(), anyInt(), eq("fastest"), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(samplePage());
 
         mockMvc.perform(get("/restaurants?sort=fastest"))
@@ -198,7 +198,7 @@ class RestaurantControllerTests {
 
     @Test
     void getRestaurants_validBoundaryPagination() throws Exception {
-        when(restaurantService.getRestaurants(any(), eq(0), eq(100), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(restaurantService.getRestaurants(any(), eq(0), eq(100), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new PagedResponse<>(Collections.emptyList(), 0, 100, 0, 0, false));
 
         mockMvc.perform(get("/restaurants?page=0&size=100"))

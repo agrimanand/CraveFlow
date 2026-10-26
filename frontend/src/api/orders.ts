@@ -8,6 +8,11 @@ export interface PlaceOrderRequest {
 }
 
 export const orderApi = {
+  calculateBill: async (request?: { deliveryAddressId?: string; couponCode?: string }) => {
+    const { data } = await apiClient.post<any>('/orders/calculate-bill', request || {})
+    return data
+  },
+
   placeOrder: async (request: PlaceOrderRequest) => {
     const { data } = await apiClient.post<OrderResponseDto>('/orders', request)
     return data

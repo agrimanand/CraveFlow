@@ -17,7 +17,11 @@ export const validCoupons: Coupon[] = [
   { code: 'CRAVE20', type: 'percentage', value: 20, maxDiscount: 100, minOrder: 300 },
   { code: 'WELCOME150', type: 'flat', value: 150, maxDiscount: 150, minOrder: 499 },
   { code: 'FIRSTORDER', type: 'percentage', value: 30, maxDiscount: 150, minOrder: 200 },
+  { code: 'FREEDEL', type: 'flat', value: 35, maxDiscount: 35, minOrder: 249 },
+  { code: 'CRAVE50', type: 'flat', value: 50, maxDiscount: 50, minOrder: 199 },
 ]
+
+export const PLATFORM_FEE = 5.0
 
 export function getSubtotal(items: CartItem[]): number {
   return items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -28,9 +32,15 @@ export function getDeliveryFee(subtotal: number): number {
   return 30
 }
 
-export function getTaxes(subtotal: number): number {
-  // GST 5% on restaurant food
-  return subtotal * 0.05
+export function getTaxes(subtotal: number, platformFee: number = PLATFORM_FEE): { foodGst: number; serviceGst: number; totalTax: number } {
+  // GST 5% on restaurant food, 18% on platform fee
+  const foodGst = subtotal * 0.05
+  const serviceGst = platformFee * 0.18
+  return {
+    foodGst,
+    serviceGst,
+    totalTax: foodGst + serviceGst,
+  }
 }
 
 export function validateCoupon(code: string, subtotal: number): { valid: boolean; coupon?: Coupon; error?: string } {
@@ -56,14 +66,18 @@ export function getDiscount(coupon: Coupon | null, subtotal: number): number {
 export function getTotal(items: CartItem[], coupon: Coupon | null): {
   subtotal: number
   deliveryFee: number
+  platformFee: number
+  foodGst: number
+  serviceGst: number
   taxes: number
   discount: number
   total: number
 } {
   const subtotal = getSubtotal(items)
   const deliveryFee = getDeliveryFee(subtotal)
-  const taxes = getTaxes(subtotal)
+  const platformFee = items.length > 0 ? PLATFORM_FEE : 0
+  const { foodGst, serviceGst, totalTax } = getTaxes(subtotal, platformFee)
   const discount = getDiscount(coupon, subtotal)
-  const total = Math.max(0, subtotal + deliveryFee + taxes - discount)
-  return { subtotal, deliveryFee, taxes, discount, total }
+  const total = Math.max(0, subtotal + deliveryFee + platformFee + totalTax - discount)
+  return { subtotal, deliveryFee, platformFee, foodGst, serviceGst, taxes: totalTax, discount, total }
 }

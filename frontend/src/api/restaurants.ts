@@ -18,6 +18,7 @@ export interface RestaurantQueryParams {
   priceRange?: string;
   openNow?: boolean;
   cuisine?: string;
+  vegetarianOnly?: boolean;
   userLat?: number;
   userLng?: number;
 }

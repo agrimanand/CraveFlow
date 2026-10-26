@@ -13,6 +13,10 @@ import java.util.UUID;
 @Repository
 public interface FoodItemRepository extends JpaRepository<FoodItem, UUID> {
 
+    Optional<FoodItem> findByRestaurantIdAndName(UUID restaurantId, String name);
+
+    long countByRestaurantId(UUID restaurantId);
+
     List<FoodItem> findByRestaurantId(UUID restaurantId);
 
     List<FoodItem> findByRestaurantIdAndIsAvailableTrue(UUID restaurantId);

@@ -73,6 +73,16 @@ class OrderServiceTest {
     @BeforeEach
     void setUp() {
         orderMapper = new OrderMapper();
+        PricingService pricingService = new PricingService(
+                new BigDecimal("0.05"),
+                new BigDecimal("0.18"),
+                new BigDecimal("5.00"),
+                new BigDecimal("30.00"),
+                new BigDecimal("499.00"),
+                new BigDecimal("10.00"),
+                15.0,
+                couponRepository
+        );
         orderService = new OrderService(
                 orderRepository,
                 cartRepository,
@@ -83,7 +93,8 @@ class OrderServiceTest {
                 orderMapper,
                 notificationService,
                 messagingTemplate,
-                deliveryRepository
+                deliveryRepository,
+                pricingService
         );
 
         customer = User.builder()
@@ -186,14 +197,14 @@ class OrderServiceTest {
 
         // subtotal = (200 * 2) + (100 * 1) = 500.00
         assertEquals(new BigDecimal("500.00"), response.subtotal());
-        // delivery fee = 30.00
-        assertEquals(new BigDecimal("30.00"), response.deliveryFee());
-        // tax = 500.00 * 0.05 = 25.00
-        assertEquals(new BigDecimal("25.00"), response.tax());
+        // delivery fee = 0.00 (subtotal 500.00 >= free delivery 499.00 threshold) + 5.00 platform fee = 5.00
+        assertEquals(new BigDecimal("5.00"), response.deliveryFee());
+        // tax = 500.00 * 0.05 (food GST 25.00) + 5.00 * 0.18 (platform GST 0.90) = 25.90
+        assertEquals(new BigDecimal("25.90"), response.tax());
         // discount = 0.00
-        assertEquals(BigDecimal.ZERO, response.discount());
-        // total = 500.00 + 30.00 + 25.00 = 555.00
-        assertEquals(new BigDecimal("555.00"), response.totalAmount());
+        assertEquals(new BigDecimal("0.00"), response.discount());
+        // total = 500.00 + 5.00 + 25.90 = 530.90
+        assertEquals(new BigDecimal("530.90"), response.totalAmount());
 
         assertEquals(2, response.items().size());
         assertEquals("Cheeseburger", response.items().get(0).foodName());
@@ -243,8 +254,8 @@ class OrderServiceTest {
         // subtotal = 500.00
         // discount = 500 * 20% = 100.00, capped at max 80.00
         assertEquals(new BigDecimal("80.00"), response.discount());
-        // total = 500 + 30 + 25 - 80 = 475.00
-        assertEquals(new BigDecimal("475.00"), response.totalAmount());
+        // total = 500 + 5.00 (platform fee, free delivery) + 25.90 (taxes) - 80.00 = 450.90
+        assertEquals(new BigDecimal("450.90"), response.totalAmount());
         assertEquals(1, coupon.getUsedCount());
         verify(couponRepository).save(coupon);
     }

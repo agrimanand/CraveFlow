@@ -96,6 +96,34 @@ class OrderControllerTests {
 
     @Test
     @WithMockUser(username = "alice@test.com", roles = {"CUSTOMER"})
+    void calculateBill_asCustomer_returns200() throws Exception {
+        BillSummaryDto bill = new BillSummaryDto(
+                new BigDecimal("500.00"),
+                BigDecimal.ZERO,
+                new BigDecimal("5.00"),
+                new BigDecimal("25.00"),
+                new BigDecimal("0.90"),
+                new BigDecimal("25.90"),
+                BigDecimal.ZERO,
+                null,
+                new BigDecimal("530.90"),
+                2.5,
+                25,
+                35,
+                "Demo Pricing"
+        );
+        when(orderService.calculateBill(eq("alice@test.com"), any())).thenReturn(bill);
+
+        mockMvc.perform(post("/orders/calculate-bill")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subtotal").value(500.00))
+                .andExpect(jsonPath("$.totalAmount").value(530.90));
+    }
+
+    @Test
+    @WithMockUser(username = "alice@test.com", roles = {"CUSTOMER"})
     void placeOrder_missingAddress_returns400() throws Exception {
         String invalidJson = "{\"specialInstructions\": \"Doorbell ring\"}";
 

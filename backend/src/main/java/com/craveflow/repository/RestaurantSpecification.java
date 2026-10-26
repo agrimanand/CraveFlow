@@ -1,9 +1,11 @@
 package com.craveflow.repository;
 
+import com.craveflow.entity.FoodItem;
 import com.craveflow.entity.Restaurant;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * JPA Specifications for dynamic restaurant filtering.
@@ -38,13 +40,27 @@ public final class RestaurantSpecification {
             if (searchQuery == null || searchQuery.isBlank()) {
                 return cb.conjunction();
             }
-            String pattern = "%" + searchQuery.toLowerCase() + "%";
+            String pattern = "%" + searchQuery.toLowerCase().trim() + "%";
             jakarta.persistence.criteria.Join<Object, Object> categories = root.join("categories", jakarta.persistence.criteria.JoinType.LEFT);
+
+            // Subquery for dish/menu item name or description matching
+            jakarta.persistence.criteria.Subquery<UUID> foodItemSubquery = query.subquery(UUID.class);
+            jakarta.persistence.criteria.Root<FoodItem> foodItemRoot = foodItemSubquery.from(FoodItem.class);
+            foodItemSubquery.select(foodItemRoot.get("restaurant").get("id"))
+                    .where(
+                            cb.isTrue(foodItemRoot.get("isAvailable")),
+                            cb.or(
+                                    cb.like(cb.lower(foodItemRoot.get("name")), pattern),
+                                    cb.like(cb.lower(foodItemRoot.get("description")), pattern)
+                            )
+                    );
+
             query.distinct(true);
             return cb.or(
                     cb.like(cb.lower(root.get("name")), pattern),
                     cb.like(cb.lower(root.get("description")), pattern),
-                    cb.like(cb.lower(categories.get("name")), pattern)
+                    cb.like(cb.lower(categories.get("name")), pattern),
+                    root.get("id").in(foodItemSubquery)
             );
         };
     }
@@ -60,6 +76,19 @@ public final class RestaurantSpecification {
             jakarta.persistence.criteria.Join<Object, Object> categories = root.join("categories", jakarta.persistence.criteria.JoinType.INNER);
             query.distinct(true);
             return cb.equal(cb.lower(categories.get("name")), cuisineName.toLowerCase());
+        };
+    }
+
+    public static Specification<Restaurant> hasVegetarianDishes() {
+        return (root, query, cb) -> {
+            jakarta.persistence.criteria.Subquery<UUID> vegSubquery = query.subquery(UUID.class);
+            jakarta.persistence.criteria.Root<FoodItem> foodItemRoot = vegSubquery.from(FoodItem.class);
+            vegSubquery.select(foodItemRoot.get("restaurant").get("id"))
+                    .where(
+                            cb.isTrue(foodItemRoot.get("isAvailable")),
+                            cb.isTrue(foodItemRoot.get("isVegetarian"))
+                    );
+            return root.get("id").in(vegSubquery);
         };
     }
 }

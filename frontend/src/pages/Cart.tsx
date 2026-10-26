@@ -115,6 +115,7 @@ export function Cart() {
               <CartSummary
                 subtotal={pricing.subtotal}
                 deliveryFee={pricing.deliveryFee}
+                platformFee={pricing.platformFee}
                 taxes={pricing.taxes}
                 discount={pricing.discount}
                 total={pricing.total}

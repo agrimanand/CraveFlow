@@ -10,15 +10,24 @@ interface CategoryFilterProps {
 
 const categoryImages: Record<string, string> = {
   All: '',
-  Burgers: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=80&h=80&fit=crop&q=60',
-  Pizza: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=80&h=80&fit=crop&q=60',
-  Asian: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=80&h=80&fit=crop&q=60',
-  Indian: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=80&h=80&fit=crop&q=60',
-  Mexican: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=80&h=80&fit=crop&q=60',
-  Sushi: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=80&h=80&fit=crop&q=60',
-  Healthy: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=80&h=80&fit=crop&q=60',
-  Desserts: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=80&h=80&fit=crop&q=60',
-  Coffee: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=80&h=80&fit=crop&q=60',
+  'North Indian and Mughlai': 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=80&h=80&fit=crop&q=60',
+  'Punjabi and Tandoori': 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=80&h=80&fit=crop&q=60',
+  Biryani: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=80&h=80&fit=crop&q=60',
+  'South Indian': 'https://images.unsplash.com/photo-1610192244261-3f33de3f55e4?w=80&h=80&fit=crop&q=60',
+  Pizza: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=80&h=80&fit=crop&q=60',
+  'Italian and Pasta': 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=80&h=80&fit=crop&q=60',
+  'Burgers and American Fast Food': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=80&h=80&fit=crop&q=60',
+  Chinese: 'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=80&h=80&fit=crop&q=60',
+  'Asian and Sushi': 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=80&h=80&fit=crop&q=60',
+  'Momos and Tibetan': 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=80&h=80&fit=crop&q=60',
+  'Rolls and Wraps': 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=80&h=80&fit=crop&q=60',
+  'Street Food and Chaat': 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=80&h=80&fit=crop&q=60',
+  'Dhaba and Thali': 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=80&h=80&fit=crop&q=60',
+  'Kebab and Grill': 'https://images.unsplash.com/photo-1544025162-d76694265947?w=80&h=80&fit=crop&q=60',
+  'Café and Sandwiches': 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=80&h=80&fit=crop&q=60',
+  Bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=80&h=80&fit=crop&q=60',
+  'Desserts and Ice Cream': 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=80&h=80&fit=crop&q=60',
+  'Healthy Food and Beverages': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=80&h=80&fit=crop&q=60',
 }
 
 export function CategoryFilter({ active, onChange }: CategoryFilterProps) {

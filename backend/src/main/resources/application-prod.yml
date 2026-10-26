@@ -55,6 +55,14 @@ app:
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}
+  pricing:
+    food-gst-rate: ${PRICING_FOOD_GST_RATE:0.05}
+    service-gst-rate: ${PRICING_SERVICE_GST_RATE:0.18}
+    platform-fee: ${PRICING_PLATFORM_FEE:5.00}
+    base-delivery-fee: ${PRICING_BASE_DELIVERY_FEE:30.00}
+    free-delivery-threshold: ${PRICING_FREE_DELIVERY_THRESHOLD:499.00}
+    extra-km-rate: ${PRICING_EXTRA_KM_RATE:10.00}
+    max-distance-km: ${PRICING_MAX_DISTANCE_KM:15.0}
 
 management:
   endpoints:
