@@ -20,4 +20,4 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        sync: false
+        value: https://crave-flow-seven.vercel.app,https://*.vercel.app,http://localhost:5173

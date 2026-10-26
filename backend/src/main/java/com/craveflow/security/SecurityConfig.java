@@ -55,6 +55,8 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // Preflight CORS requests must ALWAYS be permitted across all endpoints
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Public: root context, health, docs, auth
                         .requestMatchers("/", "/health", "/actuator/**").permitAll()
                         .requestMatchers("/auth/**").permitAll()

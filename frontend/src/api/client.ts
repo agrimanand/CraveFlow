@@ -1,12 +1,24 @@
 import axios from 'axios'
 
 /**
- * Pre-configured Axios instance for CraveFlow API.
- * Base URL and interceptors will be configured in later phases.
+ * Normalizes backend API base URL so it consistently targets /api
+ * without duplicate or missing /api prefixes.
  */
+function getApiBaseUrl(): string {
+  const envUrl = import.meta.env.VITE_API_BASE_URL
+  if (!envUrl) {
+    return '/api'
+  }
+  const trimmed = envUrl.trim().replace(/\/+$/, '')
+  if (trimmed.endsWith('/api')) {
+    return trimmed
+  }
+  return `${trimmed}/api`
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-  timeout: 10000,
+  baseURL: getApiBaseUrl(),
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },

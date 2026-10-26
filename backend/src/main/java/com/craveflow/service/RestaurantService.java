@@ -92,10 +92,9 @@ public class RestaurantService {
 
         Page<Restaurant> restaurants = restaurantRepository.findAll(spec, pageable);
 
-        // Map and filter by distance if coordinates provided
+        // Map and dynamically compute delivery info if user coordinates provided
         java.util.List<RestaurantResponse> mappedResponses = restaurants.getContent().stream()
                 .map(r -> mapWithDynamicDelivery(r, userLat, userLng))
-                .filter(r -> r.distance() == null || r.distance() <= MAX_DELIVERY_RADIUS_KM)
                 .toList();
 
         return new PagedResponse<>(
@@ -154,18 +153,18 @@ public class RestaurantService {
 
         double distance = LocationUtils.calculateDistanceKm(userLat, userLng, restaurant.getLatitude(), restaurant.getLongitude());
         
-        // Calculate dynamic fee
+        // Calculate dynamic fee with reasonable upper cap for distance scaling
         BigDecimal deliveryFee = BASE_DELIVERY_FEE;
         if (distance > BASE_FEE_RADIUS_KM) {
-            double extraKm = distance - BASE_FEE_RADIUS_KM;
+            double extraKm = Math.min(distance - BASE_FEE_RADIUS_KM, 25.0);
             BigDecimal extraFee = FEE_PER_KM.multiply(BigDecimal.valueOf(Math.ceil(extraKm)));
             deliveryFee = deliveryFee.add(extraFee);
         }
         deliveryFee = deliveryFee.setScale(2, java.math.RoundingMode.HALF_UP);
 
-        // Calculate dynamic ETA
+        // Calculate dynamic ETA with reasonable upper cap
         int prepTime = restaurant.getEstimatedDeliveryMin() != null ? restaurant.getEstimatedDeliveryMin() : 15;
-        int deliveryTime = (int) Math.ceil(distance * MINUTES_PER_KM);
+        int deliveryTime = (int) Math.min(Math.ceil(distance * MINUTES_PER_KM), 60);
         int totalMin = prepTime + deliveryTime;
         int totalMax = totalMin + 10;
 

@@ -41,7 +41,7 @@ server:
 
 app:
   cors:
-    allowed-origins: ${CORS_ORIGINS:https://craveflow.example.com}
+    allowed-origins: ${CORS_ORIGINS:${CORS_ALLOWED_ORIGINS:https://crave-flow-seven.vercel.app,https://craveflow.vercel.app,https://*.vercel.app,http://localhost:5173,http://localhost:3000}}
     allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
     allowed-headers: "*"
     allow-credentials: true
