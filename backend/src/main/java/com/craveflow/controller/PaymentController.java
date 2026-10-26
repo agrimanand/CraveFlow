@@ -1,8 +1,6 @@
 package com.craveflow.controller;
 
-import com.craveflow.dto.PaymentRequestDto;
-import com.craveflow.dto.PaymentResponseDto;
-import com.craveflow.dto.PaymentStatusUpdateRequest;
+import com.craveflow.dto.*;
 import com.craveflow.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,6 +40,44 @@ public class PaymentController {
     ) {
         PaymentResponseDto response = paymentService.createPayment(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "Create Razorpay Order", description = "Initiates a Razorpay payment order for online checkout")
+    @ApiResponse(responseCode = "200", description = "Razorpay order initiated")
+    @ApiResponse(responseCode = "400", description = "Invalid request or Razorpay keys not configured")
+    @PostMapping("/razorpay/create-order")
+    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    public ResponseEntity<RazorpayOrderResponse> createRazorpayOrder(
+            Authentication authentication,
+            @Valid @RequestBody RazorpayOrderRequest request
+    ) {
+        RazorpayOrderResponse response = paymentService.createRazorpayOrder(authentication.getName(), request.orderId());
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Verify Razorpay Payment", description = "Cryptographically verifies Razorpay payment signature and authorizes order")
+    @ApiResponse(responseCode = "200", description = "Payment verified successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid signature or unauthorized")
+    @PostMapping("/razorpay/verify")
+    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    public ResponseEntity<PaymentResponseDto> verifyRazorpayPayment(
+            Authentication authentication,
+            @Valid @RequestBody RazorpayVerifyRequest request
+    ) {
+        PaymentResponseDto response = paymentService.verifyRazorpayPayment(authentication.getName(), request);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Process Cash On Delivery", description = "Selects Cash on Delivery as payment method for an order")
+    @ApiResponse(responseCode = "200", description = "Cash on delivery confirmed")
+    @PostMapping("/cod")
+    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    public ResponseEntity<PaymentResponseDto> processCashOnDelivery(
+            Authentication authentication,
+            @Valid @RequestBody RazorpayOrderRequest request
+    ) {
+        PaymentResponseDto response = paymentService.processCashOnDelivery(authentication.getName(), request.orderId());
+        return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "Create and process sandbox payment", description = "Simulates instant payment authorization for sandbox testing")

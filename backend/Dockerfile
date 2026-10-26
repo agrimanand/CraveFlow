@@ -15,6 +15,9 @@ RUN ./mvnw clean package -DskipTests -B
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+# Ensure public root CA certificates are installed and trusted for TLS connections (TiDB Cloud, Razorpay)
+RUN apk add --no-cache ca-certificates && update-ca-certificates
+
 # Create unprivileged application user
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 

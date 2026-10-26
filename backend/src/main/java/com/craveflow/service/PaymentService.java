@@ -1,25 +1,35 @@
 package com.craveflow.service;
 
-import com.craveflow.dto.PaymentRequestDto;
-import com.craveflow.dto.PaymentResponseDto;
-import com.craveflow.dto.PaymentStatusUpdateRequest;
+import com.craveflow.dto.*;
 import com.craveflow.entity.Order;
 import com.craveflow.entity.Payment;
 import com.craveflow.entity.User;
 import com.craveflow.enums.NotificationType;
 import com.craveflow.enums.OrderStatus;
+import com.craveflow.enums.PaymentMethod;
 import com.craveflow.enums.PaymentStatus;
 import com.craveflow.enums.Role;
 import com.craveflow.exception.BadRequestException;
 import com.craveflow.exception.ResourceNotFoundException;
+import com.craveflow.mapper.OrderMapper;
 import com.craveflow.mapper.PaymentMapper;
 import com.craveflow.repository.OrderRepository;
 import com.craveflow.repository.PaymentRepository;
 import com.craveflow.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
 
@@ -39,6 +49,31 @@ public class PaymentService {
     private final UserRepository userRepository;
     private final PaymentMapper paymentMapper;
     private final NotificationService notificationService;
+
+    @Value("${app.razorpay.key-id:}")
+    private String razorpayKeyId;
+
+    @Value("${app.razorpay.key-secret:}")
+    private String razorpayKeySecret;
+
+    @Autowired(required = false)
+    private SimpMessagingTemplate messagingTemplate;
+
+    @Autowired(required = false)
+    private OrderMapper orderMapper;
+
+    public void setRazorpayKeys(String keyId, String keySecret) {
+        this.razorpayKeyId = keyId;
+        this.razorpayKeySecret = keySecret;
+    }
+
+    public void setMessagingTemplate(SimpMessagingTemplate messagingTemplate) {
+        this.messagingTemplate = messagingTemplate;
+    }
+
+    public void setOrderMapper(OrderMapper orderMapper) {
+        this.orderMapper = orderMapper;
+    }
 
     public PaymentService(PaymentRepository paymentRepository,
                           OrderRepository orderRepository,
@@ -286,5 +321,226 @@ public class PaymentService {
         }
 
         throw new BadRequestException("You do not have permission to view this payment.");
+    }
+
+    @Transactional
+    public RazorpayOrderResponse createRazorpayOrder(String userEmail, UUID orderId) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
+
+        if (!order.getUser().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
+            throw new BadRequestException("Order does not belong to the authenticated user.");
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Cannot create payment for a cancelled order.");
+        }
+
+        Optional<Payment> existingPayment = paymentRepository.findByOrderId(order.getId());
+        if (existingPayment.isPresent() && existingPayment.get().getStatus() == PaymentStatus.SUCCESS) {
+            throw new BadRequestException("This order has already been paid successfully.");
+        }
+
+        if (razorpayKeyId == null || razorpayKeyId.isBlank() || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
+            throw new BadRequestException("Razorpay test keys are not configured on the server. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables or use Cash on Delivery.");
+        }
+
+        long amountInPaise = order.getTotalAmount().multiply(BigDecimal.valueOf(100)).longValue();
+
+        Map<String, Object> rzpRequest = Map.of(
+                "amount", amountInPaise,
+                "currency", "INR",
+                "receipt", "rcpt_" + order.getId().toString().substring(0, 8),
+                "notes", Map.of("orderId", order.getId().toString(), "userEmail", userEmail)
+        );
+
+        String credentials = Base64.getEncoder().encodeToString((razorpayKeyId + ":" + razorpayKeySecret).getBytes(StandardCharsets.UTF_8));
+        String razorpayOrderId;
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> response = RestClient.create()
+                    .post()
+                    .uri("https://api.razorpay.com/v1/orders")
+                    .header("Authorization", "Basic " + credentials)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(rzpRequest)
+                    .retrieve()
+                    .body(Map.class);
+
+            if (response == null || !response.containsKey("id")) {
+                throw new BadRequestException("Failed to initiate Razorpay order: empty response from payment gateway.");
+            }
+            razorpayOrderId = (String) response.get("id");
+        } catch (Exception ex) {
+            log.error("Failed to create Razorpay order for order {}: {}", orderId, ex.getMessage(), ex);
+            throw new BadRequestException("Razorpay order creation failed: " + ex.getMessage());
+        }
+
+        Payment payment = existingPayment.orElseGet(() -> Payment.builder()
+                .order(order)
+                .amount(order.getTotalAmount())
+                .method(PaymentMethod.UPI)
+                .build());
+
+        payment.setStatus(PaymentStatus.PENDING);
+        payment.setTransactionReference(razorpayOrderId);
+        payment.setMethod(PaymentMethod.UPI);
+        paymentRepository.save(payment);
+
+        return new RazorpayOrderResponse(
+                razorpayOrderId,
+                razorpayKeyId,
+                order.getTotalAmount(),
+                "INR",
+                order.getId()
+        );
+    }
+
+    @Transactional
+    public PaymentResponseDto verifyRazorpayPayment(String userEmail, RazorpayVerifyRequest request) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        Order order = orderRepository.findById(request.orderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", request.orderId()));
+
+        if (!order.getUser().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
+            throw new BadRequestException("Order does not belong to the authenticated user.");
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Cannot verify payment for a cancelled order.");
+        }
+
+        Optional<Payment> existingPaymentOpt = paymentRepository.findByOrderId(order.getId());
+        if (existingPaymentOpt.isPresent() && existingPaymentOpt.get().getStatus() == PaymentStatus.SUCCESS) {
+            return paymentMapper.toResponseDto(existingPaymentOpt.get());
+        }
+
+        if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
+            throw new BadRequestException("Razorpay secret is not configured on the server.");
+        }
+
+        // Verify cryptographic HMAC-SHA256 signature
+        try {
+            String data = request.razorpayOrderId() + "|" + request.razorpayPaymentId();
+            Mac mac = Mac.getInstance("HmacSHA256");
+            SecretKeySpec secretKey = new SecretKeySpec(razorpayKeySecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+            mac.init(secretKey);
+            byte[] hash = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+            String expectedSignature = HexFormat.of().formatHex(hash);
+
+            if (!MessageDigest.isEqual(expectedSignature.getBytes(StandardCharsets.UTF_8), request.razorpaySignature().getBytes(StandardCharsets.UTF_8))) {
+                log.warn("Razorpay signature verification failed for order {}", request.orderId());
+                existingPaymentOpt.ifPresent(p -> {
+                    p.setStatus(PaymentStatus.FAILED);
+                    paymentRepository.save(p);
+                });
+                throw new BadRequestException("Payment verification failed: Invalid cryptographic signature.");
+            }
+        } catch (BadRequestException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            log.error("Signature calculation error for order {}: {}", request.orderId(), ex.getMessage(), ex);
+            throw new BadRequestException("Cryptographic verification error: " + ex.getMessage());
+        }
+
+        Payment payment = existingPaymentOpt.orElseGet(() -> Payment.builder()
+                .order(order)
+                .amount(order.getTotalAmount())
+                .method(PaymentMethod.UPI)
+                .build());
+
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setPaidAt(Instant.now());
+        payment.setTransactionReference(request.razorpayPaymentId());
+        Payment savedPayment = paymentRepository.save(payment);
+
+        if (order.getStatus() == OrderStatus.PLACED) {
+            order.setStatus(OrderStatus.CONFIRMED);
+            orderRepository.save(order);
+        }
+
+        // Notify customer
+        try {
+            notificationService.createNotification(
+                    order.getUser(),
+                    NotificationType.PAYMENT_SUCCESS,
+                    "Payment Successful",
+                    "Payment of ₹" + order.getTotalAmount() + " for order #" + order.getId().toString().substring(0, 8) + " was verified successfully.",
+                    order
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to send payment success notification: {}", ex.getMessage());
+        }
+
+        // Broadcast WebSocket order update
+        try {
+            if (messagingTemplate != null && orderMapper != null) {
+                messagingTemplate.convertAndSend("/topic/orders/" + order.getId() + "/status", orderMapper.toResponseDto(order));
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to broadcast WebSocket status for order {}: {}", order.getId(), ex.getMessage());
+        }
+
+        return paymentMapper.toResponseDto(savedPayment);
+    }
+
+    @Transactional
+    public PaymentResponseDto processCashOnDelivery(String userEmail, UUID orderId) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
+
+        if (!order.getUser().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
+            throw new BadRequestException("Order does not belong to the authenticated user.");
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Cannot select payment for a cancelled order.");
+        }
+
+        Optional<Payment> existingPaymentOpt = paymentRepository.findByOrderId(order.getId());
+        Payment payment;
+        if (existingPaymentOpt.isPresent()) {
+            payment = existingPaymentOpt.get();
+            if (payment.getStatus() == PaymentStatus.SUCCESS) {
+                throw new BadRequestException("Order is already paid.");
+            }
+            payment.setMethod(PaymentMethod.CASH_ON_DELIVERY);
+            payment.setStatus(PaymentStatus.PENDING);
+        } else {
+            payment = Payment.builder()
+                    .order(order)
+                    .amount(order.getTotalAmount())
+                    .method(PaymentMethod.CASH_ON_DELIVERY)
+                    .status(PaymentStatus.PENDING)
+                    .transactionReference("COD-" + order.getId().toString().substring(0, 8).toUpperCase())
+                    .build();
+        }
+
+        Payment savedPayment = paymentRepository.save(payment);
+
+        if (order.getStatus() == OrderStatus.PLACED) {
+            order.setStatus(OrderStatus.CONFIRMED);
+            orderRepository.save(order);
+        }
+
+        // Broadcast WebSocket order update
+        try {
+            if (messagingTemplate != null && orderMapper != null) {
+                messagingTemplate.convertAndSend("/topic/orders/" + order.getId() + "/status", orderMapper.toResponseDto(order));
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to broadcast WebSocket status for order {}: {}", order.getId(), ex.getMessage());
+        }
+
+        return paymentMapper.toResponseDto(savedPayment);
     }
 }

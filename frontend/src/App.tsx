@@ -23,6 +23,7 @@ import {
   Admin,
   NotFound,
 } from '@/pages'
+import { ProtectedRoute } from '@/components/common'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,13 +53,62 @@ export default function App() {
                       <Route path="/restaurants" element={<Restaurants />} />
                       <Route path="/restaurant/:id" element={<RestaurantDetail />} />
                       <Route path="/cart" element={<Cart />} />
-                      <Route path="/checkout" element={<Checkout />} />
-                      <Route path="/orders" element={<Orders />} />
-                      <Route path="/orders/:id/track" element={<OrderTrack />} />
-                      <Route path="/profile" element={<Profile />} />
-                      <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
-                      <Route path="/delivery-dashboard" element={<DeliveryDashboard />} />
-                      <Route path="/admin" element={<Admin />} />
+                      <Route
+                        path="/checkout"
+                        element={
+                          <ProtectedRoute>
+                            <Checkout />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/orders"
+                        element={
+                          <ProtectedRoute>
+                            <Orders />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/orders/:id/track"
+                        element={
+                          <ProtectedRoute>
+                            <OrderTrack />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/profile"
+                        element={
+                          <ProtectedRoute>
+                            <Profile />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/restaurant-dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['RESTAURANT_OWNER', 'ADMIN']}>
+                            <RestaurantDashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/delivery-dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['DELIVERY_PARTNER', 'ADMIN']}>
+                            <DeliveryDashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/admin"
+                        element={
+                          <ProtectedRoute allowedRoles={['ADMIN']}>
+                            <Admin />
+                          </ProtectedRoute>
+                        }
+                      />
                       <Route path="*" element={<NotFound />} />
                     </Route>
                   </Routes>

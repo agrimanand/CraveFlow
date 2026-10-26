@@ -1,9 +1,33 @@
 import { apiClient } from './client'
-import type { PaymentRequestDto, PaymentResponseDto } from '@/types'
+import type {
+  PaymentRequestDto,
+  PaymentResponseDto,
+  RazorpayOrderResponse,
+  RazorpayVerifyRequest,
+} from '@/types'
 
 export const paymentsApi = {
   createPayment: async (request: PaymentRequestDto) => {
     const { data } = await apiClient.post<PaymentResponseDto>('/payments', request)
+    return data
+  },
+
+  createRazorpayOrder: async (orderId: string) => {
+    const { data } = await apiClient.post<RazorpayOrderResponse>('/payments/razorpay/create-order', {
+      orderId,
+    })
+    return data
+  },
+
+  verifyRazorpayPayment: async (request: RazorpayVerifyRequest) => {
+    const { data } = await apiClient.post<PaymentResponseDto>('/payments/razorpay/verify', request)
+    return data
+  },
+
+  processCashOnDelivery: async (orderId: string) => {
+    const { data } = await apiClient.post<PaymentResponseDto>('/payments/cod', {
+      orderId,
+    })
     return data
   },
 

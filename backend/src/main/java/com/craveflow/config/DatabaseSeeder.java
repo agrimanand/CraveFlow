@@ -1,20 +1,22 @@
 package com.craveflow.config;
 
 import com.craveflow.entity.*;
+import com.craveflow.enums.DiscountType;
 import com.craveflow.enums.Role;
+import com.craveflow.enums.VehicleType;
 import com.craveflow.repository.*;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import com.craveflow.enums.VehicleType;
 
 @Configuration
 @Profile("!prod")
@@ -29,6 +31,7 @@ public class DatabaseSeeder {
     private final FoodItemRepository foodItemRepository;
     private final AddressRepository addressRepository;
     private final DeliveryPartnerRepository deliveryPartnerRepository;
+    private final CouponRepository couponRepository;
     private final PasswordEncoder passwordEncoder;
 
     @PostConstruct
@@ -488,7 +491,60 @@ public class DatabaseSeeder {
         saveFoodItem(dpMains, dragonPalace, "Kung Pao Tofu",       "Tofu with peanuts and chili sauce",          10.99, true,  false);
         saveFoodItem(dpDims,  dragonPalace, "Pork Dumplings",      "Pan-fried pork dumplings (8 pcs)",           9.99, false, true);
 
-        log.info("Database successfully seeded with {} restaurants!", restaurantRepository.count());
+        // ── Coupons ─────────────────────────────────────────────────────────────
+        Instant now = Instant.now();
+        Instant oneYearLater = now.plus(365, ChronoUnit.DAYS);
+        Instant yesterday = now.minus(1, ChronoUnit.DAYS);
+
+        if (couponRepository.findByCode("CRAVE20").isEmpty()) {
+            couponRepository.save(Coupon.builder()
+                    .code("CRAVE20")
+                    .description("20% off on orders above ₹300")
+                    .discountType(DiscountType.PERCENTAGE)
+                    .discountValue(BigDecimal.valueOf(20))
+                    .maximumDiscount(BigDecimal.valueOf(100))
+                    .minimumOrderAmount(BigDecimal.valueOf(300))
+                    .validFrom(yesterday)
+                    .validUntil(oneYearLater)
+                    .usageLimit(1000)
+                    .usedCount(0)
+                    .isActive(true)
+                    .build());
+        }
+
+        if (couponRepository.findByCode("WELCOME150").isEmpty()) {
+            couponRepository.save(Coupon.builder()
+                    .code("WELCOME150")
+                    .description("Flat ₹150 off on orders above ₹499")
+                    .discountType(DiscountType.FIXED)
+                    .discountValue(BigDecimal.valueOf(150))
+                    .maximumDiscount(BigDecimal.valueOf(150))
+                    .minimumOrderAmount(BigDecimal.valueOf(499))
+                    .validFrom(yesterday)
+                    .validUntil(oneYearLater)
+                    .usageLimit(500)
+                    .usedCount(0)
+                    .isActive(true)
+                    .build());
+        }
+
+        if (couponRepository.findByCode("FIRSTORDER").isEmpty()) {
+            couponRepository.save(Coupon.builder()
+                    .code("FIRSTORDER")
+                    .description("30% off up to ₹150 on your first order")
+                    .discountType(DiscountType.PERCENTAGE)
+                    .discountValue(BigDecimal.valueOf(30))
+                    .maximumDiscount(BigDecimal.valueOf(150))
+                    .minimumOrderAmount(BigDecimal.valueOf(200))
+                    .validFrom(yesterday)
+                    .validUntil(oneYearLater)
+                    .usageLimit(1000)
+                    .usedCount(0)
+                    .isActive(true)
+                    .build());
+        }
+
+        log.info("Database successfully seeded with {} restaurants and coupons!", restaurantRepository.count());
     }
 
     private RestaurantCategory saveCategory(String name, String description) {

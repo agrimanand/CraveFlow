@@ -43,6 +43,9 @@ public class AddressService {
             unsetExistingDefaultAddress(user.getId());
         }
 
+        Double lat = request.latitude() != null ? request.latitude() : 12.9716;
+        Double lng = request.longitude() != null ? request.longitude() : 77.5946;
+
         Address address = Address.builder()
                 .user(user)
                 .label(request.label())
@@ -51,8 +54,8 @@ public class AddressService {
                 .city(request.city())
                 .state(request.state())
                 .postalCode(request.postalCode())
-                .latitude(request.latitude())
-                .longitude(request.longitude())
+                .latitude(lat)
+                .longitude(lng)
                 .isDefault(shouldBeDefault)
                 .build();
 

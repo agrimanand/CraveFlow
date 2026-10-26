@@ -1,54 +1,71 @@
-import { formatMoney } from '@/utils/pricing';
+import { useEffect, useState } from 'react'
+import { formatMoney } from '@/utils/pricing'
 import { motion } from 'framer-motion'
 import { Plus, Star } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useCart } from '@/context/CartContext'
 import { useToast } from '@/components/ui'
 import { staggerContainer, staggerItem } from '@/animations'
-
-const recommended = [
-  {
-    id: 'truffle-fries',
-    name: 'Truffle Fries',
-    price: 179,
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=300&h=300&fit=crop&q=80',
-    restaurantId: 'the-burger-house',
-  },
-  {
-    id: 'chocolate-shake',
-    name: 'Chocolate Milkshake',
-    price: 179,
-    rating: 4.6,
-    image: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=300&h=300&fit=crop&q=80',
-    restaurantId: 'the-burger-house',
-  },
-  {
-    id: 'brownie-sundae',
-    name: 'Brownie Sundae',
-    price: 229,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=300&h=300&fit=crop&q=80',
-    restaurantId: 'the-burger-house',
-  },
-  {
-    id: 'onion-rings',
-    name: 'Onion Rings',
-    price: 149,
-    rating: 4.3,
-    image: 'https://images.unsplash.com/photo-1639024471283-03518883512d?w=300&h=300&fit=crop&q=80',
-    restaurantId: 'the-burger-house',
-  },
-]
+import { restaurantApi } from '@/api/restaurants'
+import type { FoodItemResponse } from '@/types'
 
 export function RecommendedItems() {
-  const { addItem } = useCart()
+  const { items, addItem } = useCart()
   const { toast } = useToast()
+  const [recommendations, setRecommendations] = useState<FoodItemResponse[]>([])
+  const [restaurantId, setRestaurantId] = useState<string | null>(null)
 
-  const handleAdd = (item: typeof recommended[0]) => {
+  useEffect(() => {
+    if (items.length === 0) {
+      setRecommendations([])
+      setRestaurantId(null)
+      return
+    }
+
+    const currentRestId = items[0].restaurantId
+    if (!currentRestId) return
+    setRestaurantId(currentRestId)
+
+    let isMounted = true
+
+    restaurantApi
+      .getRestaurantMenu(currentRestId)
+      .then((menu) => {
+        if (!isMounted || !menu?.categories) return
+
+        const inCartIds = new Set(items.map((i) => i.menuItemId))
+        const allItems = menu.categories.flatMap((cat) => cat.items || [])
+        const availableItems = allItems.filter(
+          (item) => item && !inCartIds.has(item.id) && item.isAvailable !== false
+        )
+
+        // Sort by bestseller first, then rating
+        const sorted = availableItems.sort((a, b) => {
+          if (a.isBestseller && !b.isBestseller) return -1
+          if (!a.isBestseller && b.isBestseller) return 1
+          return (b.rating || 0) - (a.rating || 0)
+        })
+
+        setRecommendations(sorted.slice(0, 4))
+      })
+      .catch((err) => {
+        console.warn('Failed to fetch recommendations:', err)
+        if (isMounted) setRecommendations([])
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [items])
+
+  if (recommendations.length === 0 || !restaurantId) {
+    return null
+  }
+
+  const handleAdd = (item: FoodItemResponse) => {
     addItem({
       menuItemId: item.id,
-      restaurantId: item.restaurantId,
+      restaurantId: restaurantId,
       name: item.name,
       price: item.price,
       image: item.image,
@@ -67,40 +84,55 @@ export function RecommendedItems() {
         initial="initial"
         animate="animate"
       >
-        {recommended.map((item) => (
+        {recommendations.map((item) => (
           <motion.div
             key={item.id}
             variants={staggerItem}
-            className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] overflow-hidden group"
+            className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] overflow-hidden group flex flex-col justify-between"
           >
-            <div className="aspect-square overflow-hidden">
-              <img
-                src={item.image}
-                alt={item.name}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                loading="lazy"
-              />
+            <div>
+              <div className="aspect-square overflow-hidden bg-[var(--surface-tertiary)]">
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-tertiary)]">
+                    No image
+                  </div>
+                )}
+              </div>
+              <div className="p-3">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.name}</h4>
+                {item.description && (
+                  <p className="text-[10px] text-[var(--text-tertiary)] line-clamp-1 mt-0.5">
+                    {item.description}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="p-3">
-              <h4 className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.name}</h4>
-              <div className="flex items-center justify-between mt-1.5">
-                <div>
-                  <p className="text-xs font-medium text-[var(--text-primary)]">₹{formatMoney(item.price)}</p>
+            <div className="px-3 pb-3 pt-0 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-[var(--text-primary)]">₹{formatMoney(item.price)}</p>
+                {item.rating != null && item.rating > 0 && (
                   <span className="flex items-center gap-0.5 text-[10px] text-[var(--text-muted)]">
                     <Star size={9} className="text-warning-500 fill-warning-500" />
-                    {item.rating}
+                    {item.rating.toFixed(1)}
                   </span>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleAdd(item)}
-                  className="!h-7 !px-2 text-xs"
-                  leftIcon={<Plus size={11} />}
-                >
-                  Add
-                </Button>
+                )}
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleAdd(item)}
+                className="!h-7 !px-2 text-xs"
+                leftIcon={<Plus size={11} />}
+              >
+                Add
+              </Button>
             </div>
           </motion.div>
         ))}

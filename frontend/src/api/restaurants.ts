@@ -1,5 +1,12 @@
 import { apiClient } from './client'
-import type { PagedResponse, RestaurantResponse, RestaurantDetailResponse, MenuResponse, FoodItemDetailResponse } from '@/types'
+import type {
+  PagedResponse,
+  RestaurantResponse,
+  RestaurantDetailResponse,
+  MenuResponse,
+  FoodItemDetailResponse,
+  ReviewResponseDto,
+} from '@/types'
 
 export interface RestaurantQueryParams {
   query?: string;
@@ -70,6 +77,14 @@ export const restaurantApi = {
     const { data } = await apiClient.get<PagedResponse<any>>(`/orders/restaurant/${restaurantId}`, {
       params: { page, size, status }
     })
+    return data
+  },
+
+  getRestaurantReviews: async (restaurantId: string, page = 0, size = 10) => {
+    const { data } = await apiClient.get<PagedResponse<ReviewResponseDto>>(
+      `/restaurants/${restaurantId}/reviews`,
+      { params: { page, size } }
+    )
     return data
   }
 }

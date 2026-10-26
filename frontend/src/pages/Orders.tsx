@@ -18,7 +18,7 @@ export function Orders() {
       try {
         setIsLoading(true)
         const response = await orderApi.getCustomerOrders(0, 50)
-        setOrders(response.content)
+        setOrders(response?.content || [])
       } catch (error) {
         console.error('Failed to load orders', error)
         toast('error', 'Failed to load your orders')

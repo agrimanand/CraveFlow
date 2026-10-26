@@ -19,10 +19,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const storedUser = localStorage.getItem('craveflow_user')
     const storedToken = localStorage.getItem('craveflow_token')
     if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser))
-      setToken(storedToken)
-      apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`
+      try {
+        setUser(JSON.parse(storedUser))
+        setToken(storedToken)
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`
+      } catch {
+        localStorage.removeItem('craveflow_user')
+        localStorage.removeItem('craveflow_token')
+      }
     }
+
+    const handleExternalLogout = () => {
+      setUser(null)
+      setToken(null)
+      delete apiClient.defaults.headers.common['Authorization']
+    }
+
+    window.addEventListener('craveflow:logout', handleExternalLogout)
+    return () => window.removeEventListener('craveflow:logout', handleExternalLogout)
   }, [])
 
   const login = (userData: User, newToken: string) => {

@@ -2,20 +2,20 @@ import { Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 
 const footerLinks = {
-  company: [
-    { label: 'About Us', path: '#' },
-    { label: 'Careers', path: '#' },
-    { label: 'Blog', path: '#' },
+  discover: [
+    { label: 'Browse Restaurants', path: '/restaurants' },
+    { label: 'Featured Dishes', path: '/restaurants' },
+    { label: 'Order Tracking', path: '/orders' },
   ],
-  support: [
-    { label: 'Help Center', path: '#' },
-    { label: 'Contact Us', path: '#' },
-    { label: 'Privacy Policy', path: '#' },
+  account: [
+    { label: 'My Profile', path: '/profile' },
+    { label: 'Order History', path: '/orders' },
+    { label: 'Shopping Cart', path: '/cart' },
   ],
   partners: [
-    { label: 'Become a Partner', path: '/restaurant-dashboard' },
-    { label: 'Deliver with Us', path: '/delivery-dashboard' },
-    { label: 'Partner Support', path: '#' },
+    { label: 'Restaurant Dashboard', path: '/restaurant-dashboard' },
+    { label: 'Delivery Dashboard', path: '/delivery-dashboard' },
+    { label: 'System Admin', path: '/admin' },
   ],
 }
 
@@ -40,13 +40,13 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Company */}
+          {/* Discover */}
           <div>
             <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">
-              Company
+              Discover
             </h3>
             <ul className="space-y-2.5">
-              {footerLinks.company.map((link) => (
+              {footerLinks.discover.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.path}
@@ -59,13 +59,13 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Support */}
+          {/* Account */}
           <div>
             <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">
-              Support
+              Account
             </h3>
             <ul className="space-y-2.5">
-              {footerLinks.support.map((link) => (
+              {footerLinks.account.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.path}

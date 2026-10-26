@@ -4,20 +4,91 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client/dist/sockjs';
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Clock, ChefHat, Truck, Home as HomeIcon, ArrowRight, Ban } from 'lucide-react'
+import { Check, Clock, ChefHat, Truck, Home as HomeIcon, ArrowRight, Ban, CreditCard, AlertCircle } from 'lucide-react'
 import { Button, useToast } from '@/components/ui'
 import { PageTransition } from '@/components/common'
 import { cn } from '@/utils'
 import { orderApi } from '@/api/orders'
+import { paymentsApi } from '@/api/payments'
+import { openRazorpayCheckout } from '@/utils/razorpay'
+import { useAuth } from '@/context/AuthContext'
 import type { OrderResponseDto, DeliveryTrackingResponseDto } from '@/types'
 import { DeliveryMap } from '@/components/orders/DeliveryMap'
 
 export function OrderTrack() {
   const { id } = useParams()
   const { toast } = useToast()
+  const { user } = useAuth()
   const [order, setOrder] = useState<OrderResponseDto | null>(null)
   const [trackingData, setTrackingData] = useState<DeliveryTrackingResponseDto | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [isPaying, setIsPaying] = useState(false)
+
+  const handleCancelOrder = async () => {
+    if (!order || isCancelling) return
+    if (!window.confirm('Are you sure you want to cancel this order?')) return
+
+    try {
+      setIsCancelling(true)
+      const updated = await orderApi.cancelOrder(order.id)
+      setOrder(updated)
+      toast('success', 'Order has been cancelled.')
+    } catch (err: any) {
+      console.error('Failed to cancel order:', err)
+      const msg = err.response?.data?.message || 'Could not cancel order.'
+      toast('error', msg)
+    } finally {
+      setIsCancelling(false)
+    }
+  }
+
+  const handlePayNow = async () => {
+    if (!order || isPaying) return
+    try {
+      setIsPaying(true)
+      const rzpOrder = await paymentsApi.createRazorpayOrder(order.id)
+      await openRazorpayCheckout({
+        keyId: rzpOrder.keyId,
+        amountInPaise: Math.round(rzpOrder.amount * 100),
+        currency: rzpOrder.currency,
+        razorpayOrderId: rzpOrder.razorpayOrderId,
+        name: 'CraveFlow',
+        description: `Order #${order.id.slice(0, 8)}`,
+        prefill: {
+          name: user?.name || order.customerName,
+          email: user?.email || order.customerEmail,
+          contact: order.customerPhone,
+        },
+        onSuccess: async (rzpRes) => {
+          try {
+            await paymentsApi.verifyRazorpayPayment({
+              orderId: order.id,
+              razorpayOrderId: rzpRes.razorpay_order_id,
+              razorpayPaymentId: rzpRes.razorpay_payment_id,
+              razorpaySignature: rzpRes.razorpay_signature,
+            })
+            toast('success', 'Payment verified! Order confirmed.')
+            const refreshed = await orderApi.getOrderById(order.id)
+            setOrder(refreshed)
+          } catch (vErr: any) {
+            console.warn('Payment verification error:', vErr)
+            toast('error', 'Payment verification failed.')
+          } finally {
+            setIsPaying(false)
+          }
+        },
+        onDismiss: () => {
+          setIsPaying(false)
+          toast('info', 'Payment modal closed.')
+        },
+      })
+    } catch (err: any) {
+      setIsPaying(false)
+      const msg = err.response?.data?.message || 'Failed to initiate online payment.'
+      toast('error', msg)
+    }
+  }
 
   useEffect(() => {
     if (!id) return
@@ -380,6 +451,45 @@ export function OrderTrack() {
             </div>
           </div>
         </motion.div>
+
+        {/* Actions for PLACED orders: Pay Now or Cancel */}
+        {status === 'PLACED' && (
+          <motion.div
+            className="p-4 mb-6 rounded-2xl border border-warning-200 dark:border-warning-900/50 bg-warning-50/50 dark:bg-warning-950/20 flex flex-col sm:flex-row items-center justify-between gap-3"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <div className="flex items-center gap-2.5 text-left">
+              <AlertCircle size={18} className="text-warning-600 dark:text-warning-400 flex-shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">Order is currently pending</p>
+                <p className="text-[11px] text-[var(--text-tertiary)]">Complete online payment or cancel before the restaurant begins preparation.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handlePayNow}
+                disabled={isPaying}
+                leftIcon={<CreditCard size={14} />}
+                className="flex-1 sm:flex-initial"
+              >
+                {isPaying ? 'Loading...' : 'Pay Online'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCancelOrder}
+                disabled={isCancelling}
+                leftIcon={<Ban size={14} />}
+                className="flex-1 sm:flex-initial text-error-600 hover:text-error-700 hover:bg-error-50 dark:hover:bg-error-950/30"
+              >
+                {isCancelling ? 'Cancelling...' : 'Cancel Order'}
+              </Button>
+            </div>
+          </motion.div>
+        )}
 
         {/* CTAs */}
         <motion.div

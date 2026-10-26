@@ -15,14 +15,17 @@ import {
   type PaymentMethod,
 } from '@/components/checkout'
 import { useCart } from '@/context/CartContext'
+import { useAuth } from '@/context/AuthContext'
 import { getTotal } from '@/utils/pricing'
+import { openRazorpayCheckout } from '@/utils/razorpay'
 import { addressApi } from '@/api/addresses'
 import { orderApi } from '@/api/orders'
 import { paymentsApi } from '@/api/payments'
-import type { AddressResponseDto, PaymentMethodType } from '@/types'
+import type { AddressResponseDto } from '@/types'
 
 export function Checkout() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { items, totalItems, clearCart } = useCart()
   const { toast } = useToast()
   
@@ -86,34 +89,68 @@ export function Checkout() {
 
     setIsProcessing(true)
     try {
-      // 1. Place order on backend
+      // 1. Create order on backend
       const order = await orderApi.placeOrder({
         deliveryAddressId: selectedAddress,
         specialInstructions: instructions || undefined,
       })
 
-      // 2. Map frontend payment method to backend enum
-      const backendMethod: PaymentMethodType = 
-        paymentMethod === 'card' ? 'CARD' :
-        paymentMethod === 'cash' ? 'CASH_ON_DELIVERY' : 'UPI'
-
-      // 3. Process payment via verified backend sandbox adapter
-      const paymentRes = await paymentsApi.createAndProcessSandboxPayment({
-        orderId: order.id,
-        method: backendMethod,
-        amount: order.totalAmount,
-      })
-
-      // 4. Clear client cart
-      await clearCart()
-
-      if (paymentRes.status === 'SUCCESS') {
-        toast('success', `Payment authorized (${paymentRes.transactionReference || 'Sandbox'}). Order confirmed!`)
-      } else {
-        toast('info', 'Order placed. Payment pending on delivery.')
+      // 2. Handle Cash on Delivery
+      if (paymentMethod === 'cash') {
+        await paymentsApi.processCashOnDelivery(order.id)
+        await clearCart()
+        toast('success', 'Order confirmed with Cash on Delivery!')
+        navigate(`/orders/${order.id}/track`)
+        return
       }
 
-      navigate(`/orders/${order.id}/track`)
+      // 3. Online payment (Card or UPI) via Razorpay
+      try {
+        const razorpayOrder = await paymentsApi.createRazorpayOrder(order.id)
+        setIsProcessing(false)
+
+        await openRazorpayCheckout({
+          keyId: razorpayOrder.keyId,
+          amountInPaise: Math.round(razorpayOrder.amount * 100),
+          currency: razorpayOrder.currency,
+          razorpayOrderId: razorpayOrder.razorpayOrderId,
+          name: 'CraveFlow',
+          description: `Order #${order.id.slice(0, 8)}`,
+          prefill: {
+            name: user?.name,
+            email: user?.email,
+          },
+          onSuccess: async (rzpRes) => {
+            try {
+              setIsProcessing(true)
+              await paymentsApi.verifyRazorpayPayment({
+                orderId: order.id,
+                razorpayOrderId: rzpRes.razorpay_order_id,
+                razorpayPaymentId: rzpRes.razorpay_payment_id,
+                razorpaySignature: rzpRes.razorpay_signature,
+              })
+              await clearCart()
+              toast('success', 'Payment verified! Order confirmed.')
+              navigate(`/orders/${order.id}/track`)
+            } catch (vErr: any) {
+              setIsProcessing(false)
+              const msg = vErr.response?.data?.message || 'Payment signature verification failed.'
+              toast('error', msg)
+              navigate(`/orders/${order.id}/track`)
+            }
+          },
+          onDismiss: () => {
+            toast('info', 'Payment was closed. You can complete payment anytime from order tracking.')
+            clearCart()
+            navigate(`/orders/${order.id}/track`)
+          },
+        })
+      } catch (rzpErr: any) {
+        setIsProcessing(false)
+        const errMsg = rzpErr.response?.data?.message || rzpErr.message || 'Payment gateway failed.'
+        toast('error', errMsg)
+        navigate(`/orders/${order.id}/track`)
+      }
     } catch (error: any) {
       console.error('Failed to place order:', error)
       const errorMsg = error.response?.data?.message || 'Failed to place order. Please try again.'

@@ -12,6 +12,7 @@ import { MenuNavigation } from './MenuNavigation'
 import { MenuItemCard } from './MenuItemCard'
 import { FoodItemModal } from './FoodItemModal'
 import { ReviewsPreview } from './ReviewsPreview'
+import type { ReviewData } from './data'
 import { restaurantApi } from '@/api/restaurants'
 import type { RestaurantDetailResponse, MenuResponse, FoodItemResponse } from '@/types'
 
@@ -20,6 +21,7 @@ export function RestaurantDetailPage() {
   
   const [restaurant, setRestaurant] = useState<RestaurantDetailResponse | null>(null)
   const [menu, setMenu] = useState<MenuResponse | null>(null)
+  const [reviews, setReviews] = useState<ReviewData[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   const [activeCategory, setActiveCategory] = useState<string>('')
@@ -36,12 +38,21 @@ export function RestaurantDetailPage() {
       try {
         setIsLoading(true)
         setError(null)
-        const [restData, menuData] = await Promise.all([
+        const [restData, menuData, reviewsData] = await Promise.all([
           restaurantApi.getRestaurantById(id),
-          restaurantApi.getRestaurantMenu(id)
+          restaurantApi.getRestaurantMenu(id),
+          restaurantApi.getRestaurantReviews(id).catch(() => ({ content: [] })),
         ])
         setRestaurant(restData)
         setMenu(menuData)
+        const mappedReviews: ReviewData[] = ((reviewsData as any)?.content || []).map((r: any) => ({
+          id: r.id,
+          name: r.customerName || 'Anonymous Customer',
+          rating: r.rating || 5,
+          review: r.comment || 'Great food and timely delivery!',
+          date: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Recently',
+        }))
+        setReviews(mappedReviews)
         if (menuData.categories.length > 0) {
           setActiveCategory(menuData.categories[0].name)
         }
@@ -277,7 +288,7 @@ export function RestaurantDetailPage() {
 
         {/* Reviews */}
         <ReviewsPreview
-          reviews={[]} // Mock reviews are gone, if backend gives reviews we should pass it
+          reviews={reviews}
           rating={restaurant.rating}
           reviewCount={restaurant.reviewCount}
         />

@@ -1,8 +1,6 @@
 package com.craveflow.service;
 
-import com.craveflow.dto.PaymentRequestDto;
-import com.craveflow.dto.PaymentResponseDto;
-import com.craveflow.dto.PaymentStatusUpdateRequest;
+import com.craveflow.dto.*;
 import com.craveflow.entity.*;
 import com.craveflow.enums.OrderStatus;
 import com.craveflow.enums.PaymentMethod;
@@ -439,5 +437,108 @@ class PaymentServiceTest {
         PaymentResponseDto result = paymentService.getPaymentByOrderId("alice@test.com", order.getId());
         assertThat(result).isNotNull();
         assertThat(result.orderId()).isEqualTo(order.getId());
+    }
+
+    @Test
+    @DisplayName("Create Razorpay Order - Missing keys throws BadRequestException")
+    void createRazorpayOrder_missingKeys_throwsBadRequestException() {
+        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        paymentService.setRazorpayKeys("", "");
+
+        assertThatThrownBy(() -> paymentService.createRazorpayOrder("alice@test.com", order.getId()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Razorpay test keys are not configured");
+    }
+
+    @Test
+    @DisplayName("Verify Razorpay Payment - Invalid signature throws BadRequestException and marks FAILED")
+    void verifyRazorpayPayment_invalidSignature_throwsBadRequestException() {
+        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+
+        Payment pendingPayment = Payment.builder()
+                .order(order)
+                .status(PaymentStatus.PENDING)
+                .amount(order.getTotalAmount())
+                .method(PaymentMethod.UPI)
+                .build();
+        when(paymentRepository.findByOrderId(order.getId())).thenReturn(Optional.of(pendingPayment));
+
+        paymentService.setRazorpayKeys("rzp_test_123", "secret_key_xyz");
+
+        RazorpayVerifyRequest verifyRequest = new RazorpayVerifyRequest(
+                order.getId(),
+                "order_12345",
+                "pay_67890",
+                "fake_signature_abc"
+        );
+
+        assertThatThrownBy(() -> paymentService.verifyRazorpayPayment("alice@test.com", verifyRequest))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Payment verification failed: Invalid cryptographic signature");
+
+        assertThat(pendingPayment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        verify(paymentRepository).save(pendingPayment);
+    }
+
+    @Test
+    @DisplayName("Verify Razorpay Payment - Valid signature authorizes payment and confirms order")
+    void verifyRazorpayPayment_validSignature_success() throws Exception {
+        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+
+        Payment pendingPayment = Payment.builder()
+                .order(order)
+                .status(PaymentStatus.PENDING)
+                .amount(order.getTotalAmount())
+                .method(PaymentMethod.UPI)
+                .build();
+        when(paymentRepository.findByOrderId(order.getId())).thenReturn(Optional.of(pendingPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        String testSecret = "my_super_secret_test_key";
+        paymentService.setRazorpayKeys("rzp_test_123", testSecret);
+
+        String razorpayOrderId = "order_test_98765";
+        String razorpayPaymentId = "pay_test_54321";
+
+        // Generate authentic HMAC-SHA256 signature
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        javax.crypto.spec.SecretKeySpec secretKey = new javax.crypto.spec.SecretKeySpec(testSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
+        mac.init(secretKey);
+        byte[] hash = mac.doFinal((razorpayOrderId + "|" + razorpayPaymentId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String validSignature = java.util.HexFormat.of().formatHex(hash);
+
+        RazorpayVerifyRequest verifyRequest = new RazorpayVerifyRequest(
+                order.getId(),
+                razorpayOrderId,
+                razorpayPaymentId,
+                validSignature
+        );
+
+        PaymentResponseDto response = paymentService.verifyRazorpayPayment("alice@test.com", verifyRequest);
+
+        assertThat(response).isNotNull();
+        assertThat(pendingPayment.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        assertThat(pendingPayment.getTransactionReference()).isEqualTo(razorpayPaymentId);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        verify(orderRepository).save(order);
+    }
+
+    @Test
+    @DisplayName("Process Cash on Delivery - Sets PENDING status and confirms order")
+    void processCashOnDelivery_success() {
+        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
+        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        when(paymentRepository.findByOrderId(order.getId())).thenReturn(Optional.empty());
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        PaymentResponseDto response = paymentService.processCashOnDelivery("alice@test.com", order.getId());
+
+        assertThat(response).isNotNull();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        verify(orderRepository).save(order);
+        verify(paymentRepository).save(any(Payment.class));
     }
 }

@@ -1,9 +1,23 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { MapPin, Search, ArrowRight, Clock, Star } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { useLocation } from '@/context/LocationContext'
 
 export function Hero() {
+  const navigate = useNavigate()
+  const { location, requestCurrentLocation, isLocating } = useLocation()
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      navigate(`/restaurants?query=${encodeURIComponent(searchQuery.trim())}`)
+    } else {
+      navigate('/restaurants')
+    }
+  }
   return (
     <section className="relative overflow-hidden">
       {/* Subtle background gradient */}
@@ -33,26 +47,43 @@ export function Hero() {
               Discover your favorite meals, order in seconds, and follow your delivery in real time.
             </motion.p>
 
-            {/* Search Bar */}
-            <motion.div
+            {/* Search Bar Form */}
+            <motion.form
+              onSubmit={handleSearchSubmit}
               className="mt-8 flex flex-col sm:flex-row gap-2.5"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="flex items-center gap-2 h-12 px-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] flex-shrink-0">
-                <MapPin size={18} className="text-primary-500" />
-                <span className="text-sm text-[var(--text-muted)] whitespace-nowrap">Deliver to: Your location</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => requestCurrentLocation()}
+                disabled={isLocating}
+                title="Click to detect current location"
+                className="flex items-center gap-2 h-12 px-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] hover:border-primary-500/40 transition-colors flex-shrink-0 cursor-pointer text-left"
+              >
+                <MapPin size={18} className={`text-primary-500 ${isLocating ? 'animate-bounce' : ''}`} />
+                <span className="text-sm text-[var(--text-secondary)] whitespace-nowrap max-w-[150px] truncate">
+                  {isLocating ? 'Locating...' : (location?.addressText || 'Your location')}
+                </span>
+              </button>
               <div className="relative flex-1">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                 <input
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search restaurants or dishes"
-                  className="w-full h-12 pl-10 pr-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                  className="w-full h-12 pl-10 pr-24 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                 />
+                <button
+                  type="submit"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-3.5 rounded-lg bg-primary-500 text-white text-xs font-semibold hover:bg-primary-600 transition-colors"
+                >
+                  Search
+                </button>
               </div>
-            </motion.div>
+            </motion.form>
 
             {/* CTAs */}
             <motion.div

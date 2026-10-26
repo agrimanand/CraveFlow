@@ -242,6 +242,34 @@ export interface PaymentResponseDto {
   updatedAt: string;
 }
 
+export interface RazorpayOrderResponse {
+  razorpayOrderId: string;
+  keyId: string;
+  amount: number;
+  currency: string;
+  orderId: string;
+}
+
+export interface RazorpayVerifyRequest {
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}
+
+export interface ReviewResponseDto {
+  id: string;
+  orderId: string;
+  customerId: string;
+  customerName: string;
+  restaurantId: string;
+  restaurantName: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface AdminDashboardResponseDto {
   totalRestaurants: number;
   totalOrders: number;
