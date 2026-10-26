@@ -28,6 +28,8 @@ spring:
         default_batch_fetch_size: 25
         jdbc:
           time_zone: UTC
+        type:
+          preferred_uuid_jdbc_type: BINARY
 
   sql:
     init:

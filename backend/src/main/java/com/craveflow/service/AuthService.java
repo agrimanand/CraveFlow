@@ -27,15 +27,21 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.email())) {
+        String email = request.email().trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
             throw new BadRequestException("An account with this email already exists.");
         }
 
+        String phone = request.phone();
+        if (phone != null && phone.trim().isEmpty()) {
+            phone = null;
+        }
+
         User user = User.builder()
-                .name(request.name())
-                .email(request.email())
+                .name(request.name().trim())
+                .email(email)
                 .passwordHash(passwordEncoder.encode(request.password()))
-                .phone(request.phone())
+                .phone(phone)
                 .role(Role.CUSTOMER)
                 .build();
 

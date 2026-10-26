@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -122,6 +123,12 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "A data conflict occurred. The resource may already exist.");
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+        log.warn("Malformed JSON request: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, "Malformed JSON request body");
+    }
+
     // ── 415 ────────────────────────────────────────────────────────────────
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -134,8 +141,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
-        log.error("Unexpected error occurred", ex);
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+        log.error("Unhandled exception [{}]: {}", ex.getClass().getName(), ex.getMessage(), ex);
+        String detail = ex.getClass().getSimpleName();
+        if (ex.getMessage() != null && !ex.getMessage().isBlank()) {
+            detail += ": " + ex.getMessage();
+        }
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, detail);
     }
 
     // ── Helper ─────────────────────────────────────────────────────────────

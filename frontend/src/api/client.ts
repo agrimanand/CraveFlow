@@ -18,7 +18,7 @@ function getApiBaseUrl(): string {
 
 export const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 15000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -37,6 +37,31 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Friendly messaging for cold start timeouts and network errors
+    if (error.code === 'ECONNABORTED' || error.message?.toLowerCase().includes('timeout')) {
+      const timeoutMsg = 'The server is waking up from idle (cold start). Please wait a few seconds and try again.'
+      if (error.response?.data) {
+        error.response.data.message = timeoutMsg
+      } else {
+        error.response = {
+          data: { message: timeoutMsg },
+          status: 504,
+          statusText: 'Gateway Timeout',
+          headers: {},
+          config: error.config,
+        }
+      }
+    } else if (!error.response && error.message === 'Network Error') {
+      const networkMsg = 'Unable to connect to the server. Please check your internet connection or try again shortly.'
+      error.response = {
+        data: { message: networkMsg },
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: {},
+        config: error.config,
+      }
+    }
+
     if (error.response?.status === 401 || error.response?.status === 403) {
       // Token expired or invalid: purge stale credentials
       localStorage.removeItem('craveflow_token')

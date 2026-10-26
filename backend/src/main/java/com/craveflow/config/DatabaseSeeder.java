@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Set;
 
 @Configuration
-@Profile("!prod")
 @RequiredArgsConstructor
 @Slf4j
 public class DatabaseSeeder {
@@ -36,72 +35,81 @@ public class DatabaseSeeder {
 
     @PostConstruct
     public void seed() {
-        if (userRepository.count() > 0) {
-            log.info("Database already seeded");
+        if (restaurantRepository.count() > 0) {
+            log.info("Database already seeded ({} restaurants exist)", restaurantRepository.count());
             return;
         }
 
-        log.info("Seeding database...");
+        log.info("Seeding database with default users, restaurants, food items, and coupons...");
 
         // ── Users ──────────────────────────────────────────────────────────────
         String defaultHashedPassword = passwordEncoder.encode("password123");
 
-        User owner = userRepository.save(User.builder()
-                .name("Restaurant Owner")
-                .email("owner@example.com")
-                .passwordHash(defaultHashedPassword)
-                .role(Role.RESTAURANT_OWNER)
-                .build());
+        User owner = userRepository.findByEmail("owner@example.com")
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .name("Restaurant Owner")
+                        .email("owner@example.com")
+                        .passwordHash(defaultHashedPassword)
+                        .role(Role.RESTAURANT_OWNER)
+                        .build()));
 
-        User testCustomer = userRepository.save(User.builder()
-                .name("Test User")
-                .email("testuser@example.com")
-                .passwordHash(defaultHashedPassword)
-                .role(Role.CUSTOMER)
-                .build());
+        User testCustomer = userRepository.findByEmail("testuser@example.com")
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .name("Test User")
+                        .email("testuser@example.com")
+                        .passwordHash(defaultHashedPassword)
+                        .role(Role.CUSTOMER)
+                        .build()));
 
         // Default address for customer
-        addressRepository.save(Address.builder()
-                .user(testCustomer)
-                .label("Home")
-                .addressLine1("42 Park Avenue")
-                .city("Foodville")
-                .state("NY")
-                .postalCode("10001")
-                .latitude(40.7128)
-                .longitude(-74.0060)
-                .isDefault(true)
-                .build());
+        if (addressRepository.findByUserId(testCustomer.getId()).isEmpty()) {
+            addressRepository.save(Address.builder()
+                    .user(testCustomer)
+                    .label("Home")
+                    .addressLine1("42 Park Avenue")
+                    .city("Foodville")
+                    .state("NY")
+                    .postalCode("10001")
+                    .latitude(40.7128)
+                    .longitude(-74.0060)
+                    .isDefault(true)
+                    .build());
+        }
 
         // Delivery Partner
-        User deliveryUser = userRepository.save(User.builder()
-                .name("Rider Dave")
-                .email("delivery@example.com")
-                .passwordHash(defaultHashedPassword)
-                .phone("+1234567890")
-                .role(Role.DELIVERY_PARTNER)
-                .build());
+        User deliveryUser = userRepository.findByEmail("delivery@example.com")
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .name("Rider Dave")
+                        .email("delivery@example.com")
+                        .passwordHash(defaultHashedPassword)
+                        .phone("+1234567890")
+                        .role(Role.DELIVERY_PARTNER)
+                        .build()));
 
-        deliveryPartnerRepository.save(DeliveryPartner.builder()
-                .user(deliveryUser)
-                .vehicleType(VehicleType.BIKE)
-                .vehicleNumber("DL-01-AB-1234")
-                .isOnline(true)
-                .isAvailable(true)
-                .currentLatitude(40.7135)
-                .currentLongitude(-74.0040)
-                .rating(BigDecimal.valueOf(4.9))
-                .totalDeliveries(128)
-                .build());
+        if (deliveryPartnerRepository.findByUserId(deliveryUser.getId()).isEmpty()) {
+            deliveryPartnerRepository.save(DeliveryPartner.builder()
+                    .user(deliveryUser)
+                    .vehicleType(VehicleType.BIKE)
+                    .vehicleNumber("DL-01-AB-1234")
+                    .isOnline(true)
+                    .isAvailable(true)
+                    .currentLatitude(40.7135)
+                    .currentLongitude(-74.0040)
+                    .rating(BigDecimal.valueOf(4.9))
+                    .totalDeliveries(128)
+                    .build());
+        }
 
         // Admin User
-        userRepository.save(User.builder()
-                .name("Admin User")
-                .email("admin@example.com")
-                .passwordHash(defaultHashedPassword)
-                .phone("+1987654321")
-                .role(Role.ADMIN)
-                .build());
+        if (userRepository.findByEmail("admin@example.com").isEmpty()) {
+            userRepository.save(User.builder()
+                    .name("Admin User")
+                    .email("admin@example.com")
+                    .passwordHash(defaultHashedPassword)
+                    .phone("+1987654321")
+                    .role(Role.ADMIN)
+                    .build());
+        }
 
         // ── RestaurantCategory cuisine tags ────────────────────────────────────
         RestaurantCategory catBurgers  = saveCategory("Burgers",  "American burgers & fast food");
