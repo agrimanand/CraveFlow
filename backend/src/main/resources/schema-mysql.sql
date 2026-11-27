@@ -4,6 +4,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 create table if not exists addresses (
         is_default bit not null,
+        is_deleted bit not null,
         latitude float(53),
         longitude float(53),
         created_at datetime(6),
@@ -201,7 +202,7 @@ create table if not exists addresses (
         dispatched_at datetime(6),
         delivered_at datetime(6),
         cancelled_at datetime(6),
-        delivery_address_snapshot varchar(255),
+        delivery_address_snapshot varchar(500),
         coupon_id binary(16),
         delivery_address_id binary(16),
         id binary(16) not null,
@@ -268,6 +269,7 @@ create table if not exists addresses (
         opening_hours varchar(120),
         name varchar(150) not null,
         address varchar(255) not null,
+        serviceable_localities varchar(500),
         cover_image varchar(255),
         created_by varchar(255),
         description TEXT,

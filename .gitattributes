@@ -5,6 +5,8 @@
 *.sh text eol=lf
 mvnw text eol=lf
 backend/mvnw text eol=lf
+Dockerfile text eol=lf
+backend/Dockerfile text eol=lf
 
 # Windows batch files keep CRLF
 *.cmd text eol=crlf

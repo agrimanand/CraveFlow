@@ -1,17 +1,15 @@
-# Stage 1: Build application with Maven
-FROM eclipse-temurin:21-jdk-alpine AS builder
+# Stage 1: Build application with Maven and Java 21
+FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /build
 
-RUN apk add --no-cache ca-certificates curl bash maven && update-ca-certificates
-
-ENV MAVEN_OPTS="-Xms64m -Xmx384m"
+ENV MAVEN_OPTS="-Xms64m -Xmx384m -Djava.net.preferIPv4Stack=true"
 
 # Copy pom.xml and source code
 COPY pom.xml ./
 COPY src src
 
-# Build production jar
-RUN mvn clean package -DskipTests -B
+# Build production jar with retry and snapshot/release model resolution update
+RUN mvn clean package -DskipTests -B -U -Dmaven.wagon.http.retryHandler.count=3
 
 # Stage 2: Minimal Production JRE Image
 FROM eclipse-temurin:21-jre-alpine
