@@ -58,14 +58,12 @@ public class PricingService {
             subtotal = BigDecimal.ZERO;
         }
 
-        double distance = calculateDistanceKm(restaurant, deliveryLat, deliveryLng);
-        if (distance > maxDistanceKm) {
-            throw new BadRequestException("Delivery address is outside service range (distance: " +
-                    String.format("%.1f", distance) + " km, maximum: " + maxDistanceKm + " km).");
-        }
+        double rawDistance = calculateDistanceKm(restaurant, deliveryLat, deliveryLng);
+        // For local town operations, normalize any coordinate anomalies to town range
+        double distance = (rawDistance <= 0.0 || rawDistance > 15.0) ? 2.0 : rawDistance;
 
         // Delivery fee calculation:
-        // Free delivery if subtotal exceeds free delivery threshold, otherwise base + distance extra
+        // Free delivery if subtotal exceeds free delivery threshold, otherwise standard fee
         BigDecimal deliveryFee;
         if (freeDeliveryThreshold.compareTo(BigDecimal.ZERO) > 0 && subtotal.compareTo(freeDeliveryThreshold) >= 0) {
             deliveryFee = BigDecimal.ZERO;
@@ -74,14 +72,7 @@ public class PricingService {
                     restaurant.getDeliveryFee().compareTo(BigDecimal.ZERO) > 0
                     ? restaurant.getDeliveryFee()
                     : baseDeliveryFee;
-
-            if (distance > 3.0) {
-                double extraKm = distance - 3.0;
-                BigDecimal extra = extraKmRate.multiply(BigDecimal.valueOf(Math.ceil(extraKm)));
-                deliveryFee = baseFee.add(extra);
-            } else {
-                deliveryFee = baseFee;
-            }
+            deliveryFee = baseFee;
         }
         deliveryFee = deliveryFee.setScale(2, RoundingMode.HALF_UP);
 
@@ -187,10 +178,11 @@ public class PricingService {
 
     private double calculateDistanceKm(Restaurant restaurant, Double deliveryLat, Double deliveryLng) {
         if (deliveryLat == null || deliveryLng == null) {
-            return 2.5; // reasonable demo default distance
+            return 1.5; // Shahbad Markanda local delivery default
         }
-        double restLat = (restaurant != null && restaurant.getLatitude() != null) ? restaurant.getLatitude() : 12.9716;
-        double restLng = (restaurant != null && restaurant.getLongitude() != null) ? restaurant.getLongitude() : 77.5946;
-        return LocationUtils.calculateDistanceKm(deliveryLat, deliveryLng, restLat, restLng);
+        if (restaurant == null || restaurant.getLatitude() == null || restaurant.getLongitude() == null) {
+            return 1.5;
+        }
+        return LocationUtils.calculateDistanceKm(deliveryLat, deliveryLng, restaurant.getLatitude(), restaurant.getLongitude());
     }
 }

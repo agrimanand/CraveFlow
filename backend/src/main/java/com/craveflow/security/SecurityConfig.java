@@ -67,8 +67,8 @@ public class SecurityConfig {
                         .requestMatchers("/restaurants/me", "/restaurants/*/items/**", "/restaurants/*/status").authenticated()
                         // Public: read-only restaurant/menu discovery endpoints
                         .requestMatchers(HttpMethod.GET, "/restaurants", "/restaurants/**").permitAll()
-                        // Admin-only endpoints
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        // Admin & Restaurant Owner/Admin portal endpoints
+                        .requestMatchers("/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "RESTAURANT_OWNER", "RESTAURANT_ADMIN")
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )

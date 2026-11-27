@@ -1,5 +1,5 @@
 import { formatMoney } from '@/utils/pricing';
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ShoppingBag, Truck, Clock } from 'lucide-react'
@@ -7,11 +7,10 @@ import { Button } from '@/components/ui'
 import { PageTransition } from '@/components/common'
 import { CartItemCard, CartSummary, CouponInput, RecommendedItems } from '@/components/cart'
 import { useCart } from '@/context/CartContext'
-import { getTotal, type Coupon } from '@/utils/pricing'
+import { getTotal } from '@/utils/pricing'
 
 export function Cart() {
-  const { items, totalItems, restaurantName } = useCart()
-  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null)
+  const { items, totalItems, restaurantName, appliedCoupon, setAppliedCoupon } = useCart()
 
   const pricing = useMemo(() => getTotal(items, appliedCoupon), [items, appliedCoupon])
 

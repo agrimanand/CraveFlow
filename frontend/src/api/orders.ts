@@ -1,10 +1,16 @@
 import { apiClient } from './client'
 import type { OrderResponseDto, PagedResponse, OrderSummaryResponseDto } from '@/types'
 
+export interface CartItemSyncPayload {
+  foodItemId: string
+  quantity: number
+}
+
 export interface PlaceOrderRequest {
   deliveryAddressId: string;
   specialInstructions?: string;
   couponCode?: string;
+  items?: CartItemSyncPayload[];
 }
 
 export const orderApi = {
@@ -37,6 +43,16 @@ export const orderApi = {
 
   getTracking: async (id: string) => {
     const { data } = await apiClient.get<any>(`/orders/${id}/tracking`)
+    return data
+  },
+
+  collectCodPayment: async (id: string) => {
+    const { data } = await apiClient.post<any>(`/payments/order/${id}/collect-cod`)
+    return data
+  },
+
+  updateOrderStatus: async (id: string, status: string) => {
+    const { data } = await apiClient.patch<OrderResponseDto>(`/orders/${id}/status`, { status })
     return data
   }
 }

@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { PageTransition } from '@/components/common'
 import { staggerContainer } from '@/animations'
@@ -11,18 +11,16 @@ import { FilterBar } from './FilterBar'
 import { RestaurantCard } from './RestaurantCard'
 import { RestaurantGridSkeleton } from './RestaurantSkeleton'
 import { EmptySearchState } from './EmptySearchState'
-import { defaultFilters, type CategoryName, type SortOption, type Filters } from './data'
+import { defaultFilters, normalizeCategory, type CategoryName, type SortOption, type Filters } from './data'
 import { restaurantApi } from '@/api/restaurants'
-import { useLocation } from '@/context/LocationContext'
 import type { RestaurantResponse } from '@/types'
 
 const ITEMS_PER_PAGE = 12
 
 export function RestaurantsPage() {
-  const { location } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialQuery = searchParams.get('query') || ''
-  const initialCategory = (searchParams.get('category') as CategoryName) || 'All'
+  const initialCategory = normalizeCategory(searchParams.get('category'))
 
   const [search, setSearch] = useState(initialQuery)
   const [category, setCategory] = useState<CategoryName>(initialCategory)
@@ -64,11 +62,6 @@ export function RestaurantsPage() {
       if (filters.minRating) params.rating = filters.minRating
       if (filters.maxDeliveryTime) params.maxDeliveryTime = filters.maxDeliveryTime
       if (filters.vegetarianOnly) params.vegetarianOnly = true
-      
-      if (location) {
-        params.userLat = location.lat
-        params.userLng = location.lng
-      }
 
       // Always use getRestaurants — it supports both query and cuisine simultaneously.
       // searchRestaurants (/search endpoint) doesn't support cuisine filtering.
@@ -85,13 +78,25 @@ export function RestaurantsPage() {
     }
   }
 
+  // Sync incoming URL search params change into state
+  useEffect(() => {
+    const paramCat = searchParams.get('category')
+    const paramQ = searchParams.get('query')
+    if (paramCat !== null) {
+      setCategory(normalizeCategory(paramCat))
+    }
+    if (paramQ !== null) {
+      setSearch(paramQ)
+    }
+  }, [searchParams])
+
   // Effect to reset and fetch when filters change
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchRestaurants(true)
     }, 300) // debounce
     return () => clearTimeout(timer)
-  }, [search, category, sort, filters, location])
+  }, [search, category, sort, filters])
 
   // Sync state to URL params if needed
   useEffect(() => {
@@ -122,13 +127,19 @@ export function RestaurantsPage() {
         </nav>
 
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-            Find your next favorite
-          </h1>
-          <p className="text-sm text-[var(--text-tertiary)] mt-1.5">
-            Discover highly rated restaurants delivering near you.
-          </p>
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+              Restaurants in Shahbad Markanda
+            </h1>
+            <p className="text-sm text-[var(--text-tertiary)] mt-1.5 flex items-center gap-1.5">
+              <span>Serving</span>
+              <span className="font-semibold text-primary-600 dark:text-primary-400 flex items-center gap-1">
+                <MapPin size={14} />
+                Shahbad Markanda, Haryana (136135)
+              </span>
+            </p>
+          </div>
         </div>
 
         {/* Search */}

@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion'
-import { CheckCircle, Navigation, Clock } from 'lucide-react'
+import { CheckCircle, Clock, ShieldCheck, HeartHandshake, MapPin } from 'lucide-react'
 
 const features = [
-  'Live delivery tracking',
-  'Accurate ETA',
-  'Real-time order updates',
+  'Freshly prepared meals from top Shahbad Markanda eateries',
+  'Prompt doorstep delivery across all local colonies & sectors',
+  'Clear, real-time order status timeline from kitchen to door',
+  'Strict zero-trust pricing with honest local rates',
 ]
 
 export function TrackingPreview() {
@@ -18,11 +19,16 @@ export function TrackingPreview() {
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 text-xs font-semibold uppercase tracking-wider mb-3">
+            <MapPin size={13} />
+            Serving Shahbad Markanda
+          </div>
+
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[var(--text-primary)] leading-tight">
-            Know exactly where your food is.
+            Delicious food from Shahbad's favorite kitchens.
           </h2>
           <p className="mt-4 text-base text-[var(--text-tertiary)] leading-relaxed max-w-md">
-            From the moment your order leaves the restaurant, follow it all the way to your door.
+            From GT Road dhabas to Model Town cafes and Sadar Bazar sweets, enjoy authentic flavors delivered hot and fresh without hassle.
           </p>
 
           <div className="mt-8 space-y-3.5">
@@ -35,7 +41,7 @@ export function TrackingPreview() {
           </div>
         </motion.div>
 
-        {/* Right - Map mockup */}
+        {/* Right - Quality Promise Showcase */}
         <motion.div
           className="relative"
           initial={{ opacity: 0, x: 20 }}
@@ -43,82 +49,47 @@ export function TrackingPreview() {
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="relative w-full aspect-[4/3] rounded-3xl overflow-hidden bg-[var(--surface-tertiary)] border border-[var(--border-primary)] shadow-lg">
-            {/* Map background pattern */}
-            <div className="absolute inset-0 opacity-20">
-              <svg width="100%" height="100%" className="text-[var(--text-muted)]">
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                </pattern>
-                <rect width="100%" height="100%" fill="url(#grid)" />
-              </svg>
+          <div className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-br from-primary-500/10 via-orange-500/5 to-transparent border border-[var(--border-primary)] p-8 sm:p-10 shadow-lg space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--border-secondary)]">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+                  Town Delivery Radius
+                </p>
+                <h3 className="text-lg font-bold text-[var(--text-primary)]">Shahbad Markanda (PIN 136135)</h3>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-primary-100 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold">
+                <Clock size={24} />
+              </div>
             </div>
 
-            {/* Simplified road */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <svg viewBox="0 0 400 300" className="w-full h-full p-8" fill="none">
-                {/* Route path */}
-                <motion.path
-                  d="M 60 220 C 120 220 140 140 200 130 C 260 120 280 60 340 60"
-                  stroke="var(--color-primary-500)"
-                  strokeWidth="3"
-                  strokeDasharray="8 4"
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  whileInView={{ pathLength: 1, opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 2, delay: 0.5, ease: 'easeInOut' }}
-                />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border-primary)] space-y-1">
+                <ShieldCheck size={20} className="text-primary-500" />
+                <p className="text-xs text-[var(--text-muted)]">Hygiene Verified</p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">100% Quality Checked</p>
+              </div>
 
-                {/* Restaurant marker */}
-                <circle cx="60" cy="220" r="8" fill="var(--color-primary-500)" />
-                <circle cx="60" cy="220" r="12" fill="var(--color-primary-500)" opacity="0.2" />
-
-                {/* Customer marker */}
-                <circle cx="340" cy="60" r="8" fill="var(--color-success-500)" />
-                <circle cx="340" cy="60" r="12" fill="var(--color-success-500)" opacity="0.2" />
-
-                {/* Delivery partner - animated */}
-                <motion.g
-                  animate={{ offsetDistance: ['20%', '80%'] }}
-                  transition={{ duration: 6, repeat: Infinity, ease: 'linear', repeatType: 'reverse' }}
-                  style={{ offsetPath: "path('M 60 220 C 120 220 140 140 200 130 C 260 120 280 60 340 60')" }}
-                >
-                  <circle r="6" fill="var(--color-info-500)" />
-                  <circle r="10" fill="var(--color-info-500)" opacity="0.3" />
-                </motion.g>
-              </svg>
+              <div className="p-4 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border-primary)] space-y-1">
+                <HeartHandshake size={20} className="text-emerald-500" />
+                <p className="text-xs text-[var(--text-muted)]">Local Partners</p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">Supporting Local Food</p>
+              </div>
             </div>
 
-            {/* Restaurant label */}
-            <div className="absolute bottom-6 left-6 bg-[var(--surface-elevated)] border border-[var(--border-primary)] rounded-lg px-2.5 py-1.5 shadow-sm">
-              <p className="text-[10px] text-[var(--text-muted)]">Restaurant</p>
-            </div>
-
-            {/* Customer label */}
-            <div className="absolute top-6 right-6 bg-[var(--surface-elevated)] border border-[var(--border-primary)] rounded-lg px-2.5 py-1.5 shadow-sm">
-              <p className="text-[10px] text-[var(--text-muted)]">Your location</p>
+            <div className="p-4 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border-primary)]">
+              <p className="text-xs text-[var(--text-muted)] mb-2">Coverage Areas</p>
+              <div className="flex flex-wrap gap-1.5">
+                {['Ladwa Road', 'Model Town', 'GT Road', 'Subhash Nagar', 'Barara Road', 'Sadar Bazar', 'Mohan Nagar'].map((loc) => (
+                  <span
+                    key={loc}
+                    className="px-2.5 py-1 rounded-full bg-[var(--surface-tertiary)] text-[11px] font-medium text-[var(--text-secondary)]"
+                  >
+                    {loc}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-
-          {/* Floating status card */}
-          <motion.div
-            className="absolute -bottom-4 left-4 sm:left-8 bg-[var(--surface-elevated)] border border-[var(--border-primary)] rounded-xl p-4 shadow-lg max-w-[220px]"
-            animate={{ y: [0, -4, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-950/30 flex items-center justify-center">
-                <Navigation size={18} className="text-primary-500" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-[var(--text-primary)]">Your order is on the way</p>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <Clock size={10} className="text-[var(--text-muted)]" />
-                  <span className="text-[11px] text-[var(--text-tertiary)]">Arriving in 12 min</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
         </motion.div>
       </div>
     </section>

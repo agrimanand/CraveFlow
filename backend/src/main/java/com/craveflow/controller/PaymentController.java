@@ -80,6 +80,18 @@ public class PaymentController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Mark Cash on Delivery collected", description = "Marks a COD payment as successfully collected upon delivery")
+    @ApiResponse(responseCode = "200", description = "Payment marked as collected")
+    @PostMapping("/order/{orderId}/collect-cod")
+    @PreAuthorize("hasRole('RESTAURANT_OWNER') or hasRole('RESTAURANT_ADMIN') or hasRole('ADMIN') or hasRole('SUPER_ADMIN') or hasRole('DELIVERY_PARTNER')")
+    public ResponseEntity<PaymentResponseDto> collectCodPayment(
+            Authentication authentication,
+            @PathVariable UUID orderId
+    ) {
+        PaymentResponseDto response = paymentService.collectCodPayment(authentication.getName(), orderId);
+        return ResponseEntity.ok(response);
+    }
+
     @Operation(summary = "Create and process sandbox payment", description = "Simulates instant payment authorization for sandbox testing")
     @PostMapping("/sandbox")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")

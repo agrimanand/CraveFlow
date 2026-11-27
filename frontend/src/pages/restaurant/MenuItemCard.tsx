@@ -58,7 +58,7 @@ export function MenuItemCard({ item, restaurantId, onOpenDetail }: MenuItemCardP
       {/* Content */}
       <div className="flex-1 min-w-0">
         {/* Badges */}
-        <div className="flex items-center gap-2 mb-1.5">
+        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
           <span className={cn(
             'w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center flex-shrink-0',
             item.isVegetarian
@@ -72,6 +72,9 @@ export function MenuItemCard({ item, restaurantId, onOpenDetail }: MenuItemCardP
           </span>
           {item.isBestseller && (
             <Badge variant="primary" size="sm">Bestseller</Badge>
+          )}
+          {!item.isAvailable && (
+            <Badge variant="default" size="sm" className="text-gray-500">Unavailable</Badge>
           )}
           {item.rating && (
             <span className="flex items-center gap-0.5 text-xs text-[var(--text-muted)]">
@@ -113,12 +116,19 @@ export function MenuItemCard({ item, restaurantId, onOpenDetail }: MenuItemCardP
             alt={item.name}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
+            onError={(e) => {
+              e.currentTarget.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop&q=80'
+            }}
           />
         </button>
 
         {/* Add / Quantity control */}
         <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
-          {quantity > 0 ? (
+          {!item.isAvailable ? (
+            <span className="bg-[var(--surface-elevated)] text-[var(--text-muted)] text-[11px] font-medium px-2 py-1 rounded-md border border-[var(--border-secondary)] shadow-sm whitespace-nowrap">
+              Unavailable
+            </span>
+          ) : quantity > 0 ? (
             <QuantityControl
               quantity={quantity}
               onIncrease={handleIncrease}

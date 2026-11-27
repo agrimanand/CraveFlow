@@ -36,6 +36,9 @@ public class Order extends BaseEntity {
     @JoinColumn(name = "delivery_address_id")
     private Address deliveryAddress;
 
+    @Column(length = 500)
+    private String deliveryAddressSnapshot;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 25)
@@ -75,6 +78,18 @@ public class Order extends BaseEntity {
 
     @Column(nullable = false)
     private Instant placedAt;
+
+    private Instant confirmedAt;
+
+    private Instant preparingAt;
+
+    private Instant readyForPickupAt;
+
+    private Instant dispatchedAt;
+
+    private Instant deliveredAt;
+
+    private Instant cancelledAt;
 
     @Builder.Default
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)

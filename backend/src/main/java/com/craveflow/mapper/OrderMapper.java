@@ -6,12 +6,24 @@ import com.craveflow.dto.OrderSummaryResponseDto;
 import com.craveflow.entity.Address;
 import com.craveflow.entity.Order;
 import com.craveflow.entity.OrderItem;
+import com.craveflow.repository.PaymentRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
 public class OrderMapper {
+
+    private final PaymentRepository paymentRepository;
+
+    public OrderMapper() {
+        this.paymentRepository = null;
+    }
+
+    public OrderMapper(@Autowired(required = false) PaymentRepository paymentRepository) {
+        this.paymentRepository = paymentRepository;
+    }
 
     public OrderResponseDto toResponseDto(Order order) {
         if (order == null) {
@@ -22,6 +34,23 @@ public class OrderMapper {
                 ? order.getItems().stream().map(this::toItemResponseDto).toList()
                 : List.of();
 
+        String formattedAddress = order.getDeliveryAddress() != null
+                ? formatAddress(order.getDeliveryAddress())
+                : order.getDeliveryAddressSnapshot();
+
+        String payMethod = null;
+        String payStatus = null;
+        String txRef = null;
+        if (paymentRepository != null && order.getId() != null) {
+            var pOpt = paymentRepository.findByOrderId(order.getId());
+            if (pOpt.isPresent()) {
+                var p = pOpt.get();
+                payMethod = p.getMethod() != null ? p.getMethod().name() : null;
+                payStatus = p.getStatus() != null ? p.getStatus().name() : null;
+                txRef = p.getTransactionReference();
+            }
+        }
+
         return new OrderResponseDto(
                 order.getId(),
                 order.getUser() != null ? order.getUser().getId() : null,
@@ -31,7 +60,7 @@ public class OrderMapper {
                 order.getRestaurant() != null ? order.getRestaurant().getId() : null,
                 order.getRestaurant() != null ? order.getRestaurant().getName() : null,
                 order.getDeliveryAddress() != null ? order.getDeliveryAddress().getId() : null,
-                formatAddress(order.getDeliveryAddress()),
+                formattedAddress,
                 order.getStatus(),
                 order.getSubtotal(),
                 order.getDeliveryFee(),
@@ -42,7 +71,16 @@ public class OrderMapper {
                 order.getPlacedAt(),
                 items,
                 order.getCreatedAt(),
-                order.getUpdatedAt()
+                order.getUpdatedAt(),
+                order.getConfirmedAt(),
+                order.getPreparingAt(),
+                order.getReadyForPickupAt(),
+                order.getDispatchedAt(),
+                order.getDeliveredAt(),
+                order.getCancelledAt(),
+                payMethod,
+                payStatus,
+                txRef
         );
     }
 
@@ -71,6 +109,17 @@ public class OrderMapper {
                 ? order.getItems().stream().mapToInt(OrderItem::getQuantity).sum()
                 : 0;
 
+        String payMethod = null;
+        String payStatus = null;
+        if (paymentRepository != null && order.getId() != null) {
+            var pOpt = paymentRepository.findByOrderId(order.getId());
+            if (pOpt.isPresent()) {
+                var p = pOpt.get();
+                payMethod = p.getMethod() != null ? p.getMethod().name() : null;
+                payStatus = p.getStatus() != null ? p.getStatus().name() : null;
+            }
+        }
+
         return new OrderSummaryResponseDto(
                 order.getId(),
                 order.getUser() != null ? order.getUser().getId() : null,
@@ -80,7 +129,9 @@ public class OrderMapper {
                 order.getStatus(),
                 totalItems,
                 order.getTotalAmount(),
-                order.getPlacedAt()
+                order.getPlacedAt(),
+                payMethod,
+                payStatus
         );
     }
 

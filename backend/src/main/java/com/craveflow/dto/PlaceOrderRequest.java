@@ -3,6 +3,7 @@ package com.craveflow.dto;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
 import java.util.UUID;
 
 public record PlaceOrderRequest(
@@ -12,9 +13,15 @@ public record PlaceOrderRequest(
         @Size(max = 500, message = "Special instructions must not exceed 500 characters")
         String specialInstructions,
 
-        String couponCode
+        String couponCode,
+
+        List<CartItemSyncDto> items
 ) {
     public PlaceOrderRequest(UUID deliveryAddressId, String specialInstructions) {
-        this(deliveryAddressId, specialInstructions, null);
+        this(deliveryAddressId, specialInstructions, null, null);
+    }
+
+    public PlaceOrderRequest(UUID deliveryAddressId, String specialInstructions, String couponCode) {
+        this(deliveryAddressId, specialInstructions, couponCode, null);
     }
 }

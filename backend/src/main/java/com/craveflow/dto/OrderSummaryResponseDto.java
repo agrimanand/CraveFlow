@@ -15,6 +15,21 @@ public record OrderSummaryResponseDto(
         OrderStatus status,
         int totalItems,
         BigDecimal totalAmount,
-        Instant placedAt
+        Instant placedAt,
+        String paymentMethod,
+        String paymentStatus
 ) {
+    public OrderSummaryResponseDto(
+            UUID id,
+            UUID customerId,
+            String customerName,
+            UUID restaurantId,
+            String restaurantName,
+            OrderStatus status,
+            int totalItems,
+            BigDecimal totalAmount,
+            Instant placedAt
+    ) {
+        this(id, customerId, customerName, restaurantId, restaurantName, status, totalItems, totalAmount, placedAt, null, null);
+    }
 }

@@ -37,4 +37,35 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.status != :cancelledStatus")
     BigDecimal calculateTotalRevenue(@Param("cancelledStatus") OrderStatus cancelledStatus);
+
+    long countByRestaurantId(UUID restaurantId);
+
+    long countByRestaurantIdAndStatus(UUID restaurantId, OrderStatus status);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.restaurant.id = :restaurantId AND o.placedAt >= :since")
+    long countByRestaurantIdAndPlacedAtAfter(@Param("restaurantId") UUID restaurantId, @Param("since") java.time.Instant since);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.placedAt >= :since")
+    long countByPlacedAtAfter(@Param("since") java.time.Instant since);
+
+    long countByStatus(OrderStatus status);
+
+    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.restaurant.id = :restaurantId AND o.status != :cancelledStatus")
+    BigDecimal calculateRestaurantRevenue(@Param("restaurantId") UUID restaurantId, @Param("cancelledStatus") OrderStatus cancelledStatus);
+
+    @EntityGraph(attributePaths = {"user", "restaurant", "items", "deliveryAddress"})
+    @Query("SELECT o FROM Order o WHERE o.restaurant.id = :restaurantId ORDER BY o.placedAt DESC")
+    Page<Order> findByRestaurantIdDetailed(@Param("restaurantId") UUID restaurantId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "restaurant", "items", "deliveryAddress"})
+    @Query("SELECT o FROM Order o WHERE o.restaurant.id = :restaurantId AND o.status = :status ORDER BY o.placedAt DESC")
+    Page<Order> findByRestaurantIdAndStatusDetailed(@Param("restaurantId") UUID restaurantId, @Param("status") OrderStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "restaurant", "items", "deliveryAddress"})
+    @Query("SELECT o FROM Order o ORDER BY o.placedAt DESC")
+    Page<Order> findAllDetailed(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "restaurant", "items", "deliveryAddress"})
+    @Query("SELECT o FROM Order o WHERE o.status = :status ORDER BY o.placedAt DESC")
+    Page<Order> findAllByStatusDetailed(@Param("status") OrderStatus status, Pageable pageable);
 }

@@ -21,6 +21,31 @@ public record RestaurantResponse(
         boolean isVegetarian,
         List<String> categories,
         boolean hasOffer,
-        String offerText
+        String offerText,
+        String address,
+        String serviceableLocalities
 ) {
+    public RestaurantResponse(
+            UUID id,
+            String name,
+            String description,
+            String logo,
+            String coverImage,
+            BigDecimal rating,
+            int reviewCount,
+            BigDecimal deliveryFee,
+            Integer estimatedDeliveryMin,
+            Integer estimatedDeliveryMax,
+            Double distance,
+            String priceRange,
+            boolean isOpen,
+            boolean isVegetarian,
+            List<String> categories,
+            boolean hasOffer,
+            String offerText
+    ) {
+        this(id, name, description, logo, coverImage, rating, reviewCount, deliveryFee,
+             estimatedDeliveryMin, estimatedDeliveryMax, distance, priceRange, isOpen,
+             isVegetarian, categories, hasOffer, offerText, null, null);
+    }
 }

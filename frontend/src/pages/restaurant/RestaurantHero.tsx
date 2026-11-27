@@ -135,7 +135,7 @@ export function RestaurantHero({ restaurant }: RestaurantHeroProps) {
 
                 <span className="flex items-center gap-1 text-sm text-[var(--text-secondary)]">
                   <MapPin size={14} />
-                  {restaurant.distance} km
+                  {restaurant.address || 'Shahbad Markanda'}
                 </span>
 
                 <span className="text-sm text-[var(--text-secondary)]">

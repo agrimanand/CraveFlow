@@ -52,6 +52,43 @@ export async function openRazorpayCheckout(options: RazorpayCheckoutOptions): Pr
     prefill: options.prefill || {},
     theme: {
       color: '#f97316',
+      backdrop_color: 'rgba(0,0,0,0.6)',
+    },
+    config: {
+      display: {
+        blocks: {
+          upi_qr: {
+            name: 'Scan UPI QR Code',
+            instruments: [
+              {
+                method: 'upi',
+                flows: ['qr'],
+              },
+            ],
+          },
+          upi_apps: {
+            name: 'Pay with UPI Apps / ID',
+            instruments: [
+              {
+                method: 'upi',
+                flows: ['intent', 'collect'],
+              },
+            ],
+          },
+        },
+        sequence: ['block.upi_qr', 'block.upi_apps'],
+        preferences: {
+          show_default_blocks: true,
+        },
+      },
+    },
+    method: {
+      upi: true,
+      card: false,
+      netbanking: false,
+      wallet: false,
+      paylater: false,
+      emi: false,
     },
     modal: {
       ondismiss: () => {

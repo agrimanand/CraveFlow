@@ -83,10 +83,31 @@ public class RestaurantService {
             Double userLat,
             Double userLng
     ) {
+        return getRestaurants(query, page, size, sortBy, minRating, maxDeliveryTime, priceRange, openNow, cuisine, vegetarianOnly, null, userLat, userLng);
+    }
+
+    public PagedResponse<RestaurantResponse> getRestaurants(
+            String query,
+            int page,
+            int size,
+            String sortBy,
+            BigDecimal minRating,
+            Integer maxDeliveryTime,
+            String priceRange,
+            Boolean openNow,
+            String cuisine,
+            Boolean vegetarianOnly,
+            String locality,
+            Double userLat,
+            Double userLng
+    ) {
         Specification<Restaurant> spec = Specification.where(RestaurantSpecification.isActive());
 
         if (query != null && !query.isBlank()) {
             spec = spec.and(RestaurantSpecification.search(query.trim()));
+        }
+        if (locality != null && !locality.isBlank()) {
+            spec = spec.and(RestaurantSpecification.servesLocality(locality.trim()));
         }
         if (cuisine != null && !cuisine.isBlank()) {
             spec = spec.and(RestaurantSpecification.hasCuisine(cuisine.trim()));
@@ -193,7 +214,8 @@ public class RestaurantService {
                 base.rating(), base.reviewCount(), deliveryFee, totalMin, totalMax, 
                 Math.round(distance * 10.0) / 10.0, // distance rounded to 1 decimal
                 base.priceRange(), base.isOpen(), base.isVegetarian(), base.categories(), 
-                base.hasOffer(), base.offerText()
+                base.hasOffer(), base.offerText(),
+                base.address(), base.serviceableLocalities()
         );
     }
 

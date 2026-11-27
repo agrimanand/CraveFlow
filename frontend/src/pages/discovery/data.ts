@@ -330,6 +330,34 @@ export const categoryList = [
 
 export type CategoryName = typeof categoryList[number]
 
+export function normalizeCategory(cat: string | null | undefined): CategoryName {
+  if (!cat) return 'All'
+  const trimmed = cat.trim()
+  if (categoryList.includes(trimmed as any)) {
+    return trimmed as CategoryName
+  }
+  const lower = trimmed.toLowerCase()
+  if (lower.includes('burger')) return 'Burgers and American Fast Food'
+  if (lower.includes('pizza')) return 'Pizza'
+  if (lower.includes('asian') || lower.includes('sushi')) return 'Asian and Sushi'
+  if (lower.includes('mexican')) return 'Street Food and Chaat'
+  if (lower.includes('healthy')) return 'Healthy Food and Beverages'
+  if (lower.includes('dessert') || lower.includes('sweet')) return 'Desserts and Ice Cream'
+  if (lower.includes('coffee') || lower.includes('caf')) return 'Café and Sandwiches'
+  if (lower.includes('biryani')) return 'Biryani'
+  if (lower.includes('punjabi') || lower.includes('tandoori')) return 'Punjabi and Tandoori'
+  if (lower.includes('north indian') || lower.includes('mughlai')) return 'North Indian and Mughlai'
+  if (lower.includes('south indian')) return 'South Indian'
+  if (lower.includes('thali') || lower.includes('dhaba')) return 'Dhaba and Thali'
+  if (lower.includes('chaat') || lower.includes('street')) return 'Street Food and Chaat'
+  if (lower.includes('chinese')) return 'Chinese'
+  if (lower.includes('momo')) return 'Momos and Tibetan'
+  if (lower.includes('roll') || lower.includes('wrap')) return 'Rolls and Wraps'
+  if (lower.includes('kebab') || lower.includes('grill')) return 'Kebab and Grill'
+  if (lower.includes('bakery')) return 'Bakery'
+  return 'All'
+}
+
 export type SortOption =
   | 'recommended'
   | 'rating'

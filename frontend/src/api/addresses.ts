@@ -4,6 +4,7 @@ import type { AddressResponseDto } from '@/types'
 export interface CreateAddressRequest {
   label: string;
   addressLine1: string;
+  addressLine2?: string;
   city: string;
   state: string;
   postalCode: string;
@@ -18,6 +19,11 @@ export const addressApi = {
 
   addAddress: async (request: CreateAddressRequest) => {
     const { data } = await apiClient.post<AddressResponseDto>('/addresses', request)
+    return data
+  },
+
+  updateAddress: async (id: string, request: Partial<CreateAddressRequest>) => {
+    const { data } = await apiClient.put<AddressResponseDto>(`/addresses/${id}`, request)
     return data
   },
 

@@ -12,23 +12,23 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const stored = localStorage.getItem('craveflow_user')
+      return stored ? JSON.parse(stored) : null
+    } catch {
+      return null
+    }
+  })
+  const [token, setToken] = useState<string | null>(() => {
+    const stored = localStorage.getItem('craveflow_token')
+    if (stored) {
+      apiClient.defaults.headers.common['Authorization'] = `Bearer ${stored}`
+    }
+    return stored
+  })
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('craveflow_user')
-    const storedToken = localStorage.getItem('craveflow_token')
-    if (storedUser && storedToken) {
-      try {
-        setUser(JSON.parse(storedUser))
-        setToken(storedToken)
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`
-      } catch {
-        localStorage.removeItem('craveflow_user')
-        localStorage.removeItem('craveflow_token')
-      }
-    }
-
     const handleExternalLogout = () => {
       setUser(null)
       setToken(null)

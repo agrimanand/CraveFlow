@@ -29,7 +29,9 @@ public class RestaurantMapper {
                 false, // pure-veg flag is derived from menu composition; not modelled yet
                 categoryNames(restaurant),
                 restaurant.isHasOffer(),
-                restaurant.getOfferText()
+                restaurant.getOfferText(),
+                restaurant.getAddress(),
+                restaurant.getServiceableLocalities()
         );
     }
 
@@ -53,7 +55,8 @@ public class RestaurantMapper {
                 restaurant.getPhone(),
                 categoryNames(restaurant),
                 restaurant.isHasOffer(),
-                restaurant.getOfferText()
+                restaurant.getOfferText(),
+                restaurant.getServiceableLocalities()
         );
     }
 

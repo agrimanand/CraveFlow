@@ -298,6 +298,19 @@ public class DeliveryTrackingService {
             );
         }
 
+        String rName = order.getRestaurant() != null ? order.getRestaurant().getName() : "Shahbad Restaurant";
+        String rAddress = order.getRestaurant() != null ? order.getRestaurant().getAddress() : "Shahbad Markanda, Haryana";
+        String dAddress = "Shahbad Markanda, Haryana 136135";
+        if (order.getDeliveryAddress() != null) {
+            StringBuilder sb = new StringBuilder();
+            if (order.getDeliveryAddress().getAddressLine1() != null) sb.append(order.getDeliveryAddress().getAddressLine1());
+            if (order.getDeliveryAddress().getAddressLine2() != null && !order.getDeliveryAddress().getAddressLine2().isBlank()) {
+                sb.append(", ").append(order.getDeliveryAddress().getAddressLine2());
+            }
+            if (order.getDeliveryAddress().getCity() != null) sb.append(", ").append(order.getDeliveryAddress().getCity());
+            dAddress = sb.toString();
+        }
+
         return new DeliveryTrackingResponseDto(
                 order.getId(),
                 delivery.getId(),
@@ -311,7 +324,10 @@ public class DeliveryTrackingService {
                 dLng,
                 delivery.getEstimatedArrivalMinutes(),
                 lastUpdatedAt != null ? lastUpdatedAt : Instant.now(),
-                partnerDto
+                partnerDto,
+                rName,
+                rAddress,
+                dAddress
         );
     }
 }

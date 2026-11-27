@@ -125,7 +125,7 @@ export function RestaurantCard({ restaurant }: RestaurantCardProps) {
             <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-3 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1">
                 <MapPin size={11} />
-                {restaurant.distance} km
+                {restaurant.address ? restaurant.address.split(',')[0] : 'Shahbad'}
               </span>
               <span className="w-0.5 h-0.5 rounded-full bg-[var(--text-muted)]" />
               <span>₹{formatMoney(restaurant.deliveryFee)} delivery</span>

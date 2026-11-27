@@ -69,15 +69,25 @@ public class RestaurantController {
             @Parameter(description = "Filter restaurants having vegetarian items")
             @RequestParam(required = false) Boolean vegetarianOnly,
 
+            @Parameter(description = "Shahbad Markanda locality filter (e.g. 'Model Town', 'Ladwa Road')")
+            @RequestParam(required = false) String locality,
+
             @Parameter(description = "User's current latitude for distance calculation")
             @RequestParam(required = false) Double userLat,
 
             @Parameter(description = "User's current longitude for distance calculation")
             @RequestParam(required = false) Double userLng
     ) {
-        PagedResponse<RestaurantResponse> response = restaurantService.getRestaurants(
-                query, page, size, sort, rating, maxDeliveryTime, priceRange, openNow, cuisine, vegetarianOnly, userLat, userLng
-        );
+        PagedResponse<RestaurantResponse> response;
+        if (locality != null && !locality.isBlank()) {
+            response = restaurantService.getRestaurants(
+                    query, page, size, sort, rating, maxDeliveryTime, priceRange, openNow, cuisine, vegetarianOnly, locality, userLat, userLng
+            );
+        } else {
+            response = restaurantService.getRestaurants(
+                    query, page, size, sort, rating, maxDeliveryTime, priceRange, openNow, cuisine, vegetarianOnly, userLat, userLng
+            );
+        }
         return ResponseEntity.ok(response);
     }
 

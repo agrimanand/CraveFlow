@@ -527,10 +527,8 @@ public class PaymentService {
 
         Payment savedPayment = paymentRepository.save(payment);
 
-        if (order.getStatus() == OrderStatus.PLACED) {
-            order.setStatus(OrderStatus.CONFIRMED);
-            orderRepository.save(order);
-        }
+        // Keep order in PLACED status so restaurant can review and accept/reject it
+        log.info("Order {} payment method set to CASH_ON_DELIVERY (Pending collection)", order.getId());
 
         // Broadcast WebSocket order update
         try {
@@ -542,5 +540,63 @@ public class PaymentService {
         }
 
         return paymentMapper.toResponseDto(savedPayment);
+    }
+
+    @Transactional
+    public PaymentResponseDto collectCodPayment(String userEmail, UUID orderId) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
+
+        boolean isPlatformAdmin = user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN;
+        boolean isDeliveryPartner = user.getRole() == Role.DELIVERY_PARTNER;
+        boolean isRestaurantStaff = (user.getRole() == Role.RESTAURANT_OWNER || user.getRole() == Role.RESTAURANT_ADMIN)
+                && order.getRestaurant().getOwner() != null
+                && order.getRestaurant().getOwner().getId().equals(user.getId());
+
+        if (!isPlatformAdmin && !isDeliveryPartner && !isRestaurantStaff) {
+            throw new BadRequestException("You are not authorized to collect payment for this restaurant's order.");
+        }
+
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment record not found for order " + orderId));
+
+        if (payment.getMethod() != PaymentMethod.CASH_ON_DELIVERY) {
+            throw new BadRequestException("Cannot collect cash payment for a non-COD order (Method: " + payment.getMethod() + ").");
+        }
+
+        if (payment.getStatus() == PaymentStatus.SUCCESS) {
+            return paymentMapper.toResponseDto(payment);
+        }
+
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setPaidAt(Instant.now());
+        Payment saved = paymentRepository.save(payment);
+
+        log.info("COD payment of ₹{} collected for order {} by {}", saved.getAmount(), orderId, userEmail);
+
+        try {
+            notificationService.createNotification(
+                    order.getUser(),
+                    NotificationType.PAYMENT_SUCCESS,
+                    "Cash Payment Collected",
+                    "Cash payment of ₹" + saved.getAmount() + " for order #" + order.getId().toString().substring(0, 8) + " has been received.",
+                    order
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to send COD collection notification: {}", ex.getMessage());
+        }
+
+        try {
+            if (messagingTemplate != null && orderMapper != null) {
+                messagingTemplate.convertAndSend("/topic/orders/" + order.getId() + "/status", orderMapper.toResponseDto(order));
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to broadcast WebSocket status for order {}: {}", order.getId(), ex.getMessage());
+        }
+
+        return paymentMapper.toResponseDto(saved);
     }
 }

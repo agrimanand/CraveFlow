@@ -1,6 +1,6 @@
 import { formatMoney } from '@/utils/pricing';
 import { useEffect, useState } from 'react'
-import { User, LogOut, MapPin, Plus, Trash2, CheckCircle, Heart, Star, Clock } from 'lucide-react'
+import { User, LogOut, MapPin, Plus, Trash2, CheckCircle, Heart, Star, Clock, Pencil } from 'lucide-react'
 import { PageTransition, EmptyState } from '@/components/common'
 import { Button, useToast } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
@@ -23,15 +23,18 @@ export function Profile() {
   const [favorites, setFavorites] = useState<FavoriteResponseDto[]>([])
   const [isLoading, setIsLoading] = useState(false)
   
-  // Add Address Form State
+  // Add/Edit Address Form State
   const [showAddForm, setShowAddForm] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState({
-    label: '',
+    label: 'Home',
     addressLine1: '',
-    city: '',
-    state: '',
-    postalCode: '',
+    addressLine2: '',
+    city: 'Shahbad Markanda',
+    state: 'Haryana',
+    postalCode: '136135',
   })
 
   useEffect(() => {
@@ -73,34 +76,80 @@ export function Profile() {
     navigate('/login')
   }
 
-  const handleAddAddress = async (e: React.FormEvent) => {
+  const handleStartAdd = () => {
+    setEditingId(null)
+    setFormData({
+      label: 'Home',
+      addressLine1: '',
+      addressLine2: '',
+      city: 'Shahbad Markanda',
+      state: 'Haryana',
+      postalCode: '136135',
+    })
+    setShowAddForm(true)
+  }
+
+  const handleStartEdit = (addr: AddressResponseDto) => {
+    setEditingId(addr.id)
+    setFormData({
+      label: addr.label || 'Home',
+      addressLine1: addr.addressLine1 || '',
+      addressLine2: addr.addressLine2 || '',
+      city: addr.city || 'Shahbad Markanda',
+      state: addr.state || 'Haryana',
+      postalCode: addr.postalCode || '136135',
+    })
+    setShowAddForm(true)
+  }
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (formData.postalCode.trim() !== '136135') {
+      toast('error', 'CraveFlow currently operates exclusively in Shahbad Markanda (PIN 136135).')
+      return
+    }
     setIsSubmitting(true)
     try {
-      await addressApi.addAddress({
-        ...formData,
-        isDefault: addresses.length === 0, // First address is default
-      })
-      toast('success', 'Address added successfully')
+      if (editingId) {
+        await addressApi.updateAddress(editingId, formData)
+        toast('success', 'Address updated successfully')
+      } else {
+        await addressApi.addAddress({
+          ...formData,
+          isDefault: addresses.length === 0, // First address is default
+        })
+        toast('success', 'Address added successfully')
+      }
       setShowAddForm(false)
-      setFormData({ label: '', addressLine1: '', city: '', state: '', postalCode: '' })
+      setEditingId(null)
+      setFormData({ label: 'Home', addressLine1: '', addressLine2: '', city: 'Shahbad Markanda', state: 'Haryana', postalCode: '136135' })
       fetchAddresses()
-    } catch (error) {
-      console.error('Failed to add address', error)
-      toast('error', 'Failed to add address')
+    } catch (error: any) {
+      console.error('Failed to save address', error)
+      const msg = error.response?.data?.message || (editingId ? 'Failed to update address' : 'Failed to add address')
+      toast('error', msg)
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handleDeleteAddress = async (id: string) => {
+    if (deletingId) return
+    if (addresses.length <= 1) {
+      toast('error', 'Cannot delete your only saved address. Please add another address first.')
+      return
+    }
+    setDeletingId(id)
     try {
       await addressApi.deleteAddress(id)
-      toast('success', 'Address deleted')
-      setAddresses(addresses.filter(a => a.id !== id))
-    } catch (error) {
+      toast('success', 'Address deleted successfully')
+      await fetchAddresses()
+    } catch (error: any) {
       console.error('Failed to delete address', error)
-      toast('error', 'Failed to delete address')
+      const msg = error.response?.data?.message || 'Failed to delete address'
+      toast('error', msg)
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -220,8 +269,10 @@ export function Profile() {
                 <div className="space-y-6">
                   {showAddForm ? (
                     <div className="bg-[var(--surface-elevated)] p-6 rounded-2xl border border-[var(--border-primary)] shadow-sm">
-                      <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4">Add New Address</h2>
-                      <form onSubmit={handleAddAddress} className="space-y-4">
+                      <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4">
+                        {editingId ? 'Edit Address' : 'Add New Address'}
+                      </h2>
+                      <form onSubmit={handleSaveAddress} className="space-y-4">
                         <div>
                           <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">Label (e.g., Home, Work)</label>
                           <input 
@@ -232,14 +283,22 @@ export function Profile() {
                             className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 mb-4"
                             placeholder="Home"
                           />
-                          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">Street Address</label>
+                          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">Street Address / House No.</label>
                           <input 
                             required
                             type="text"
                             value={formData.addressLine1}
                             onChange={(e) => setFormData({...formData, addressLine1: e.target.value})}
+                            className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 mb-4"
+                            placeholder="House No. 125, Model Town, Near Gurudwara"
+                          />
+                          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">Landmark / Colony (Optional)</label>
+                          <input 
+                            type="text"
+                            value={formData.addressLine2}
+                            onChange={(e) => setFormData({...formData, addressLine2: e.target.value})}
                             className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
-                            placeholder="123 Main St, Apt 4B"
+                            placeholder="Near Community Centre"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
@@ -251,7 +310,7 @@ export function Profile() {
                               value={formData.city}
                               onChange={(e) => setFormData({...formData, city: e.target.value})}
                               className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
-                              placeholder="Bangalore"
+                              placeholder="Shahbad Markanda"
                             />
                           </div>
                           <div>
@@ -262,29 +321,29 @@ export function Profile() {
                               value={formData.state}
                               onChange={(e) => setFormData({...formData, state: e.target.value})}
                               className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
-                              placeholder="Karnataka"
+                              placeholder="Haryana"
                             />
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">Postal Code</label>
+                            <label className="block text-sm font-medium text-[var(--text-primary)] mb-1">PIN Code</label>
                             <input 
                               required
                               type="text"
                               value={formData.postalCode}
                               onChange={(e) => setFormData({...formData, postalCode: e.target.value})}
                               className="w-full px-4 py-2 bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
-                              placeholder="560001"
+                              placeholder="136135"
                             />
                           </div>
                         </div>
                         <div className="flex items-center gap-3 pt-4">
-                          <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
+                          <Button type="button" variant="outline" onClick={() => { setShowAddForm(false); setEditingId(null); }}>
                             Cancel
                           </Button>
                           <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting ? 'Saving...' : 'Save Address'}
+                            {isSubmitting ? 'Saving...' : (editingId ? 'Update Address' : 'Save Address')}
                           </Button>
                         </div>
                       </form>
@@ -293,7 +352,7 @@ export function Profile() {
                     <>
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-bold text-[var(--text-primary)]">Your Saved Addresses</h2>
-                        <Button size="sm" onClick={() => setShowAddForm(true)} leftIcon={<Plus size={16} />}>
+                        <Button size="sm" onClick={handleStartAdd} leftIcon={<Plus size={16} />}>
                           Add New
                         </Button>
                       </div>
@@ -307,7 +366,7 @@ export function Profile() {
                           <MapPin size={32} className="mx-auto text-[var(--text-tertiary)] mb-3" />
                           <p className="text-[var(--text-primary)] font-medium mb-1">No addresses found</p>
                           <p className="text-[var(--text-tertiary)] text-sm mb-4">Add your delivery addresses for a quicker checkout experience.</p>
-                          <Button variant="outline" onClick={() => setShowAddForm(true)}>Add Address</Button>
+                          <Button variant="outline" onClick={handleStartAdd}>Add Address</Button>
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -334,6 +393,7 @@ export function Profile() {
                                 <div className="pr-12">
                                   <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">{addr.label}</p>
                                   <p className="text-sm text-[var(--text-secondary)]">{addr.addressLine1}</p>
+                                  {addr.addressLine2 && <p className="text-sm text-[var(--text-muted)]">{addr.addressLine2}</p>}
                                   <p className="text-sm text-[var(--text-tertiary)]">{addr.city}, {addr.state} {addr.postalCode}</p>
                                 </div>
                               </div>
@@ -348,9 +408,23 @@ export function Profile() {
                                   </button>
                                 )}
                                 <div className="flex-1" />
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEdit(addr)}
+                                  className="p-1.5 text-[var(--text-tertiary)] hover:text-primary-500 transition-colors rounded-lg hover:bg-primary-50 dark:hover:bg-primary-500/10"
+                                  title="Edit address"
+                                >
+                                  <Pencil size={16} />
+                                </button>
                                 <button 
+                                  type="button"
+                                  disabled={deletingId === addr.id}
                                   onClick={() => handleDeleteAddress(addr.id)}
-                                  className="p-1.5 text-[var(--text-tertiary)] hover:text-error-500 transition-colors rounded-lg hover:bg-error-50 dark:hover:bg-error-500/10"
+                                  className={cn(
+                                    "p-1.5 text-[var(--text-tertiary)] hover:text-error-500 transition-colors rounded-lg hover:bg-error-50 dark:hover:bg-error-500/10",
+                                    deletingId === addr.id && "opacity-40 cursor-not-allowed"
+                                  )}
+                                  title="Delete address"
                                 >
                                   <Trash2 size={16} />
                                 </button>

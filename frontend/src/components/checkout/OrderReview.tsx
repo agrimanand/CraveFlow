@@ -1,5 +1,5 @@
 import { formatMoney } from '@/utils/pricing';
-import { MapPin, CreditCard, MessageSquare, Store } from 'lucide-react'
+import { MapPin, QrCode, Banknote, MessageSquare, Store } from 'lucide-react'
 import { useCart } from '@/context/CartContext'
 import type { PaymentMethod } from './PaymentMethods'
 
@@ -11,8 +11,7 @@ interface OrderReviewProps {
 }
 
 const paymentLabels: Record<PaymentMethod, string> = {
-  upi: 'UPI',
-  card: 'Credit / Debit Card',
+  upi: 'Razorpay UPI & QR Code',
   cash: 'Cash on Delivery',
 }
 
@@ -55,7 +54,11 @@ export function OrderReview({ addressLabel, addressText, paymentMethod, instruct
       {/* Payment */}
       <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)]">
         <div className="flex items-center gap-3">
-          <CreditCard size={16} className="text-[var(--text-tertiary)]" />
+          {paymentMethod === 'upi' ? (
+            <QrCode size={16} className="text-primary-500" />
+          ) : (
+            <Banknote size={16} className="text-emerald-500" />
+          )}
           <p className="text-sm font-medium text-[var(--text-primary)]">{paymentLabels[paymentMethod]}</p>
         </div>
       </div>

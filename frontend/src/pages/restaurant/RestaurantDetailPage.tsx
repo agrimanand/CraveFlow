@@ -24,7 +24,7 @@ export function RestaurantDetailPage() {
   const [reviews, setReviews] = useState<ReviewData[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
-  const [activeCategory, setActiveCategory] = useState<string>('')
+  const [activeCategory, setActiveCategory] = useState<string>('All')
   const [menuSearch, setMenuSearch] = useState('')
   const [selectedItem, setSelectedItem] = useState<FoodItemResponse | null>(null)
   const [offerCopied, setOfferCopied] = useState(false)
@@ -53,9 +53,7 @@ export function RestaurantDetailPage() {
           date: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Recently',
         }))
         setReviews(mappedReviews)
-        if (menuData.categories.length > 0) {
-          setActiveCategory(menuData.categories[0].name)
-        }
+        setActiveCategory('All')
       } catch (err: any) {
         console.error('Failed to fetch restaurant details', err)
         setError('No restaurant found or invalid ID.')
@@ -66,30 +64,43 @@ export function RestaurantDetailPage() {
     fetchData()
   }, [id])
 
-  // Filter menu items
-  const filteredItems = useMemo(() => {
-    if (!menu) return []
-    let allItems = menu.categories.flatMap(c => c.items)
+  // All category names including 'All'
+  const menuCategoryNames = useMemo(() => {
+    if (!menu || !menu.categories || menu.categories.length === 0) return []
+    return ['All', ...menu.categories.map((c) => c.name)]
+  }, [menu])
 
-    // Search filter
+  // Filtered categories and their items for active category or search
+  const displayCategories = useMemo(() => {
+    if (!menu || !menu.categories) return []
+
+    // 1. Search across all categories and food items
     if (menuSearch.trim()) {
       const query = menuSearch.toLowerCase().trim()
-      allItems = allItems.filter(
-        (item) =>
-          item.name.toLowerCase().includes(query) ||
-          item.description?.toLowerCase().includes(query)
-      )
+      return menu.categories
+        .map((cat) => ({
+          ...cat,
+          items: (cat.items || []).filter(
+            (item) =>
+              item.name.toLowerCase().includes(query) ||
+              item.description?.toLowerCase().includes(query)
+          ),
+        }))
+        .filter((cat) => cat.items.length > 0)
     }
-    return allItems
-  }, [menu, menuSearch])
 
-  // Items for current category or all if searching
-  const displayItems = useMemo(() => {
-    if (menuSearch.trim()) return filteredItems
-    if (!menu) return []
-    const cat = menu.categories.find(c => c.name === activeCategory)
-    return cat ? cat.items : []
-  }, [menuSearch, filteredItems, menu, activeCategory])
+    // 2. 'All' tab displays all categories
+    if (activeCategory === 'All' || !activeCategory) {
+      return menu.categories
+    }
+
+    // 3. Specific category tab
+    return menu.categories.filter((cat) => cat.name === activeCategory)
+  }, [menu, menuSearch, activeCategory])
+
+  const totalMatchingItems = useMemo(() => {
+    return displayCategories.reduce((sum, cat) => sum + cat.items.length, 0)
+  }, [displayCategories])
 
   const handleCategoryClick = useCallback((categoryName: string) => {
     setActiveCategory(categoryName)
@@ -123,8 +134,6 @@ export function RestaurantDetailPage() {
       </div>
     )
   }
-
-  const menuCategoryNames = menu.categories.map(c => c.name)
 
   return (
     <PageTransition>
@@ -244,13 +253,13 @@ export function RestaurantDetailPage() {
           </div>
           {menuSearch && (
             <p className="text-xs text-[var(--text-muted)] mt-2">
-              {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'} found
+              {totalMatchingItems} {totalMatchingItems === 1 ? 'item' : 'items'} found
             </p>
           )}
         </div>
 
         {/* Menu category navigation */}
-        {!menuSearch && (
+        {!menuSearch && menuCategoryNames.length > 0 && (
           <MenuNavigation
             categories={menuCategoryNames}
             activeCategory={activeCategory}
@@ -258,31 +267,41 @@ export function RestaurantDetailPage() {
           />
         )}
 
-        {/* Menu items */}
-        <div className="py-6">
-          {displayItems.length === 0 ? (
+        {/* Menu items grouped by category */}
+        <div className="py-6 space-y-8">
+          {displayCategories.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-sm text-[var(--text-tertiary)]">No dishes found</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1">Try another search.</p>
+              <p className="text-xs text-[var(--text-muted)] mt-1">Try another search or select a different category.</p>
             </div>
           ) : (
-            <motion.div
-              className="grid grid-cols-1 lg:grid-cols-2 gap-4"
-              variants={staggerContainer}
-              initial="initial"
-              animate="animate"
-              key={`${activeCategory}-${menuSearch}`}
-            >
-              {displayItems.map((item) => (
-                <motion.div key={item.id} variants={staggerItem}>
-                  <MenuItemCard
-                    item={item}
-                    restaurantId={restaurant.id}
-                    onOpenDetail={setSelectedItem}
-                  />
+            displayCategories.map((category) => (
+              <section key={category.id || category.name} className="space-y-4">
+                <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-secondary)]">
+                  <h2 className="text-lg font-bold text-[var(--text-primary)]">{category.name}</h2>
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
+                    {category.items.length} {category.items.length === 1 ? 'dish' : 'dishes'}
+                  </span>
+                </div>
+                <motion.div
+                  className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+                  variants={staggerContainer}
+                  initial="initial"
+                  animate="animate"
+                  key={`${category.name}-${menuSearch}`}
+                >
+                  {category.items.map((item) => (
+                    <motion.div key={item.id} variants={staggerItem}>
+                      <MenuItemCard
+                        item={item}
+                        restaurantId={restaurant.id}
+                        onOpenDetail={setSelectedItem}
+                      />
+                    </motion.div>
+                  ))}
                 </motion.div>
-              ))}
-            </motion.div>
+              </section>
+            ))
           )}
         </div>
 

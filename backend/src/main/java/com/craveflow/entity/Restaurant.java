@@ -43,6 +43,9 @@ public class Restaurant extends BaseEntity {
     @Column(nullable = false)
     private String address;
 
+    @Column(length = 500)
+    private String serviceableLocalities;
+
     private Double latitude;
 
     private Double longitude;

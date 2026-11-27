@@ -1,85 +1,52 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 
-export interface LocationState {
-  lat: number
-  lng: number
-  addressText: string
+export const SHAHBAD_DEFAULT_PINCODE = '136135'
+export const SHAHBAD_CITY = 'Shahbad Markanda'
+export const SHAHBAD_DISTRICT = 'Kurukshetra'
+export const SHAHBAD_STATE = 'Haryana'
+export const SHAHBAD_COUNTRY = 'India'
+export const SERVICE_AREA_LABEL = 'Shahbad Markanda, Haryana — 136135'
+
+export interface ServiceAreaInfo {
+  city: string
+  district: string
+  state: string
+  country: string
+  postalCode: string
+  formattedAddress: string
 }
 
 interface LocationContextValue {
-  location: LocationState | null
-  setLocation: (location: LocationState | null) => void
-  isLocating: boolean
-  requestCurrentLocation: () => Promise<void>
+  serviceArea: ServiceAreaInfo
+  location: ServiceAreaInfo
 }
 
-const LocationContext = createContext<LocationContextValue | null>(null)
+const DEFAULT_SERVICE_AREA: ServiceAreaInfo = {
+  city: SHAHBAD_CITY,
+  district: SHAHBAD_DISTRICT,
+  state: SHAHBAD_STATE,
+  country: SHAHBAD_COUNTRY,
+  postalCode: SHAHBAD_DEFAULT_PINCODE,
+  formattedAddress: SERVICE_AREA_LABEL,
+}
+
+const LocationContext = createContext<LocationContextValue>({
+  serviceArea: DEFAULT_SERVICE_AREA,
+  location: DEFAULT_SERVICE_AREA,
+})
 
 export function useLocation() {
-  const context = useContext(LocationContext)
-  if (!context) {
-    throw new Error('useLocation must be used within a LocationProvider')
-  }
-  return context
+  return useContext(LocationContext)
 }
 
 export function LocationProvider({ children }: { children: ReactNode }) {
-  const [location, setLocationState] = useState<LocationState | null>(() => {
-    const saved = localStorage.getItem('craveflow_location')
-    if (saved) {
-      try {
-        return JSON.parse(saved)
-      } catch (e) {
-        return null
-      }
-    }
-    // Default fallback to center of Bangalore if nothing set
-    return {
-      lat: 12.9716,
-      lng: 77.5946,
-      addressText: 'Bangalore, Karnataka'
-    }
-  })
-  const [isLocating, setIsLocating] = useState(false)
-
-  const setLocation = (newLocation: LocationState | null) => {
-    setLocationState(newLocation)
-    if (newLocation) {
-      localStorage.setItem('craveflow_location', JSON.stringify(newLocation))
-    } else {
-      localStorage.removeItem('craveflow_location')
-    }
-  }
-
-  const requestCurrentLocation = async () => {
-    setIsLocating(true)
-    return new Promise<void>((resolve, reject) => {
-      if (!navigator.geolocation) {
-        setIsLocating(false)
-        reject(new Error('Geolocation is not supported by your browser'))
-        return
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            addressText: 'Current Location'
-          })
-          setIsLocating(false)
-          resolve()
-        },
-        (error) => {
-          setIsLocating(false)
-          reject(error)
-        }
-      )
-    })
-  }
-
   return (
-    <LocationContext.Provider value={{ location, setLocation, isLocating, requestCurrentLocation }}>
+    <LocationContext.Provider
+      value={{
+        serviceArea: DEFAULT_SERVICE_AREA,
+        location: DEFAULT_SERVICE_AREA,
+      }}
+    >
       {children}
     </LocationContext.Provider>
   )

@@ -36,3 +36,11 @@ startup-error.txt
 TestDB.*
 \[Help*
 staged-files.txt
+
+# Local persistent database storage
+.data/
+**/.data/
+data/
+**/data/
+*.mv.db
+*.trace.db

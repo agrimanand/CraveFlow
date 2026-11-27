@@ -3,11 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { MapPin, Search, ArrowRight, Clock, Star } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { useLocation } from '@/context/LocationContext'
 
 export function Hero() {
   const navigate = useNavigate()
-  const { location, requestCurrentLocation, isLocating } = useLocation()
   const [searchQuery, setSearchQuery] = useState('')
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -44,7 +42,7 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             >
-              Discover your favorite meals, order in seconds, and follow your delivery in real time.
+              Order from your favorite local kitchens across Shahbad Markanda (PIN 136135) with fast doorstep delivery.
             </motion.p>
 
             {/* Search Bar Form */}
@@ -55,18 +53,15 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
-              <button
-                type="button"
-                onClick={() => requestCurrentLocation()}
-                disabled={isLocating}
-                title="Click to detect current location"
-                className="flex items-center gap-2 h-12 px-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] hover:border-primary-500/40 transition-colors flex-shrink-0 cursor-pointer text-left"
+              <div
+                title="Operational service area"
+                className="flex items-center gap-2 h-12 px-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-elevated)] flex-shrink-0 select-none"
               >
-                <MapPin size={18} className={`text-primary-500 ${isLocating ? 'animate-bounce' : ''}`} />
-                <span className="text-sm text-[var(--text-secondary)] whitespace-nowrap max-w-[150px] truncate">
-                  {isLocating ? 'Locating...' : (location?.addressText || 'Your location')}
+                <MapPin size={18} className="text-primary-500" />
+                <span className="text-sm font-medium text-[var(--text-secondary)] whitespace-nowrap">
+                  Shahbad Markanda (136135)
                 </span>
-              </button>
+              </div>
               <div className="relative flex-1">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                 <input

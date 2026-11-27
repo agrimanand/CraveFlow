@@ -6,6 +6,7 @@ import com.craveflow.dto.UpdateAddressRequest;
 import com.craveflow.entity.Address;
 import com.craveflow.entity.User;
 import com.craveflow.enums.Role;
+import com.craveflow.exception.BadRequestException;
 import com.craveflow.exception.ResourceNotFoundException;
 import com.craveflow.mapper.AddressMapper;
 import com.craveflow.repository.AddressRepository;
@@ -61,10 +62,11 @@ class AddressServiceTest {
                 .user(customer)
                 .label("Home")
                 .addressLine1("123 Main St")
-                .city("Springfield")
-                .state("IL")
-                .postalCode("62701")
+                .city("Shahbad Markanda")
+                .state("Haryana")
+                .postalCode("136135")
                 .isDefault(true)
+                .isDeleted(false)
                 .build();
         address1.setId(UUID.randomUUID());
 
@@ -72,10 +74,11 @@ class AddressServiceTest {
                 .user(customer)
                 .label("Work")
                 .addressLine1("456 Office Blvd")
-                .city("Springfield")
-                .state("IL")
-                .postalCode("62702")
+                .city("Shahbad Markanda")
+                .state("Haryana")
+                .postalCode("136135")
                 .isDefault(false)
+                .isDeleted(false)
                 .build();
         address2.setId(UUID.randomUUID());
     }
@@ -86,9 +89,9 @@ class AddressServiceTest {
         @Test
         @DisplayName("Success - adds first address as default automatically")
         void addAddress_first_isDefault() {
-            CreateAddressRequest req = new CreateAddressRequest("Home", "123 Main St", null, "Springfield", "IL", "62701", null, null, false);
+            CreateAddressRequest req = new CreateAddressRequest("Home", "123 Main St", null, "Shahbad Markanda", "Haryana", "136135", null, null, false);
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByUserId(customer.getId())).thenReturn(List.of());
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of());
             when(addressRepository.save(any(Address.class))).thenAnswer(i -> {
                 Address a = i.getArgument(0);
                 a.setId(UUID.randomUUID());
@@ -97,16 +100,16 @@ class AddressServiceTest {
 
             AddressResponseDto res = addressService.addAddress("alice@test.com", req);
             assertThat(res.isDefault()).isTrue();
-            verify(addressRepository, never()).findByUserIdAndIsDefaultTrue(customer.getId());
+            verify(addressRepository, never()).findByUserIdAndIsDefaultTrueAndIsDeletedFalse(customer.getId());
         }
 
         @Test
         @DisplayName("Success - adds new default address and unsets old")
         void addAddress_newDefault_unsetsOld() {
-            CreateAddressRequest req = new CreateAddressRequest("Work", "456 Office", null, "City", "ST", "12345", null, null, true);
+            CreateAddressRequest req = new CreateAddressRequest("Work", "456 Office", null, "Shahbad Markanda", "Haryana", "136135", null, null, true);
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByUserId(customer.getId())).thenReturn(List.of(address1));
-            when(addressRepository.findByUserIdAndIsDefaultTrue(customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of(address1));
+            when(addressRepository.findByUserIdAndIsDefaultTrueAndIsDeletedFalse(customer.getId())).thenReturn(Optional.of(address1));
             when(addressRepository.save(any(Address.class))).thenAnswer(i -> {
                 Address a = i.getArgument(0);
                 if (a.getId() == null) a.setId(UUID.randomUUID());
@@ -126,7 +129,7 @@ class AddressServiceTest {
         @Test
         void getAddresses() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByUserId(customer.getId())).thenReturn(List.of(address1, address2));
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of(address1, address2));
             List<AddressResponseDto> res = addressService.getUserAddresses("alice@test.com");
             assertThat(res).hasSize(2);
         }
@@ -138,7 +141,7 @@ class AddressServiceTest {
         @Test
         void getAddressById_success() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
             AddressResponseDto res = addressService.getAddressById("alice@test.com", address1.getId());
             assertThat(res.id()).isEqualTo(address1.getId());
         }
@@ -146,7 +149,7 @@ class AddressServiceTest {
         @Test
         void getAddressById_notFound() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(any(), any())).thenReturn(Optional.empty());
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(any(), any())).thenReturn(Optional.empty());
             assertThatThrownBy(() -> addressService.getAddressById("alice@test.com", UUID.randomUUID()))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
@@ -159,20 +162,20 @@ class AddressServiceTest {
         void updateAddress_success_partial() {
             UpdateAddressRequest req = new UpdateAddressRequest("New Home", null, null, null, null, null, null, null, null);
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
             when(addressRepository.save(any(Address.class))).thenReturn(address1);
 
             AddressResponseDto res = addressService.updateAddress("alice@test.com", address1.getId(), req);
             assertThat(res.label()).isEqualTo("New Home");
-            assertThat(res.city()).isEqualTo("Springfield"); // unchanged
+            assertThat(res.city()).isEqualTo("Shahbad Markanda");
         }
 
         @Test
         void updateAddress_makeDefault() {
             UpdateAddressRequest req = new UpdateAddressRequest(null, null, null, null, null, null, null, null, true);
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
-            when(addressRepository.findByUserIdAndIsDefaultTrue(customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
+            when(addressRepository.findByUserIdAndIsDefaultTrueAndIsDeletedFalse(customer.getId())).thenReturn(Optional.of(address1));
             when(addressRepository.save(any(Address.class))).thenAnswer(i -> i.getArgument(0));
 
             AddressResponseDto res = addressService.updateAddress("alice@test.com", address2.getId(), req);
@@ -185,26 +188,43 @@ class AddressServiceTest {
     @DisplayName("Delete Address")
     class DeleteAddressTests {
         @Test
-        void deleteAddress_notDefault() {
+        void deleteAddress_singleAddress_failsWithClearMessage() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of(address1));
+
+            assertThatThrownBy(() -> addressService.deleteAddress("alice@test.com", address1.getId()))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("Cannot delete your only saved address");
+        }
+
+        @Test
+        void deleteAddress_multipleAddresses_softDeletes() {
+            when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of(address1, address2));
 
             addressService.deleteAddress("alice@test.com", address2.getId());
-            verify(addressRepository).delete(address2);
-            verify(addressRepository, never()).findByUserId(any());
+            assertThat(address2.isDeleted()).isTrue();
+            assertThat(address2.isDefault()).isFalse();
+            verify(addressRepository).save(address2);
+            verify(addressRepository, never()).delete(any());
         }
 
         @Test
         void deleteAddress_wasDefault_promotesAnother() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
-            when(addressRepository.findByUserId(customer.getId())).thenReturn(List.of(address1, address2));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address1.getId(), customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByUserIdAndIsDeletedFalse(customer.getId())).thenReturn(List.of(address1, address2));
             when(addressRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
             addressService.deleteAddress("alice@test.com", address1.getId());
-            verify(addressRepository).delete(address1);
+            assertThat(address1.isDeleted()).isTrue();
+            assertThat(address1.isDefault()).isFalse();
             assertThat(address2.isDefault()).isTrue();
+            verify(addressRepository).save(address1);
             verify(addressRepository).save(address2);
+            verify(addressRepository, never()).delete(any());
         }
     }
 
@@ -214,8 +234,8 @@ class AddressServiceTest {
         @Test
         void setDefaultAddress_success() {
             when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
-            when(addressRepository.findByIdAndUserId(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
-            when(addressRepository.findByUserIdAndIsDefaultTrue(customer.getId())).thenReturn(Optional.of(address1));
+            when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(address2.getId(), customer.getId())).thenReturn(Optional.of(address2));
+            when(addressRepository.findByUserIdAndIsDefaultTrueAndIsDeletedFalse(customer.getId())).thenReturn(Optional.of(address1));
             when(addressRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
             AddressResponseDto res = addressService.setDefaultAddress("alice@test.com", address2.getId());

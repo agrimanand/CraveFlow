@@ -18,9 +18,9 @@ import {
   Orders,
   OrderTrack,
   Profile,
-  RestaurantDashboard,
   DeliveryDashboard,
   Admin,
+  AdminDashboard,
   NotFound,
 } from '@/pages'
 import { ProtectedRoute } from '@/components/common'
@@ -88,15 +88,15 @@ export default function App() {
                       <Route
                         path="/restaurant-dashboard"
                         element={
-                          <ProtectedRoute allowedRoles={['RESTAURANT_OWNER', 'ADMIN']}>
-                            <RestaurantDashboard />
+                          <ProtectedRoute allowedRoles={['RESTAURANT_OWNER', 'RESTAURANT_ADMIN', 'ADMIN', 'SUPER_ADMIN']}>
+                            <AdminDashboard />
                           </ProtectedRoute>
                         }
                       />
                       <Route
                         path="/delivery-dashboard"
                         element={
-                          <ProtectedRoute allowedRoles={['DELIVERY_PARTNER', 'ADMIN']}>
+                          <ProtectedRoute allowedRoles={['DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN']}>
                             <DeliveryDashboard />
                           </ProtectedRoute>
                         }
@@ -104,8 +104,16 @@ export default function App() {
                       <Route
                         path="/admin"
                         element={
-                          <ProtectedRoute allowedRoles={['ADMIN']}>
+                          <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
                             <Admin />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/admin/dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['RESTAURANT_OWNER', 'RESTAURANT_ADMIN', 'ADMIN', 'SUPER_ADMIN']}>
+                            <AdminDashboard />
                           </ProtectedRoute>
                         }
                       />

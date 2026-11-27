@@ -129,6 +129,9 @@ export function FoodItemModal({ item, restaurantId, onClose }: FoodItemModalProp
                 src={item.image}
                 alt={item.name}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&h=400&fit=crop&q=80'
+                }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
               <button
@@ -270,8 +273,8 @@ export function FoodItemModal({ item, restaurantId, onClose }: FoodItemModalProp
                   </button>
                 </div>
 
-                <Button onClick={handleAddToCart} fullWidth size="lg" disabled={isLoading}>
-                  Add to cart · ₹{formatMoney(totalPrice)}
+                <Button onClick={handleAddToCart} fullWidth size="lg" disabled={isLoading || !item.isAvailable}>
+                  {!item.isAvailable ? 'Item currently unavailable' : `Add to cart · ₹${formatMoney(totalPrice)}`}
                 </Button>
               </div>
             </div>

@@ -31,3 +31,11 @@ logs/
 # Build
 build/
 out/
+
+# Persistent database storage
+.data/
+**/.data/
+data/
+**/data/
+*.mv.db
+*.trace.db

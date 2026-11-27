@@ -14,14 +14,12 @@ import {
 import { useTheme } from '@/hooks'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
-import { useLocation as useLocationContext } from '@/context/LocationContext'
 import { cn } from '@/utils'
 
 export function Navbar() {
   const { resolvedTheme, toggleTheme } = useTheme()
   const { totalItems } = useCart()
   const { user } = useAuth()
-  const { location: locationCtx, requestCurrentLocation } = useLocationContext()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -34,14 +32,14 @@ export function Navbar() {
       { label: 'Restaurants', path: '/restaurants' },
       { label: 'Orders', path: '/orders' },
     ]
-    if (user?.role === 'RESTAURANT_OWNER' || user?.role === 'ADMIN') {
-      links.push({ label: 'Store Portal', path: '/restaurant-dashboard' })
+    if (['RESTAURANT_OWNER', 'RESTAURANT_ADMIN', 'ADMIN', 'SUPER_ADMIN'].includes(user?.role || '')) {
+      links.push({ label: 'Admin Dashboard', path: '/admin/dashboard' })
     }
-    if (user?.role === 'DELIVERY_PARTNER' || user?.role === 'ADMIN') {
+    if (['DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN'].includes(user?.role || '')) {
       links.push({ label: 'Delivery Portal', path: '/delivery-dashboard' })
     }
-    if (user?.role === 'ADMIN') {
-      links.push({ label: 'Admin Ops', path: '/admin' })
+    if (['ADMIN', 'SUPER_ADMIN'].includes(user?.role || '')) {
+      links.push({ label: 'Platform Ops', path: '/admin' })
     }
     return links
   }, [user?.role])
@@ -68,17 +66,15 @@ export function Navbar() {
             </span>
           </Link>
 
-          {/* Location Selector - Desktop */}
-          <button
-            type="button"
-            onClick={() => requestCurrentLocation().catch(console.error)}
-            className="hidden md:flex items-center gap-2 h-9 px-3 rounded-lg hover:bg-[var(--interactive-hover)] transition-colors text-sm text-[var(--text-secondary)]"
+          {/* Service Area Badge - Desktop */}
+          <div
+            className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-secondary)] text-xs text-[var(--text-secondary)] select-none"
+            title="Operational Service Area: Shahbad Markanda, Haryana (PIN 136135)"
           >
-            <MapPin size={16} className="text-primary-500" />
-            <span className="max-w-[140px] truncate" title={locationCtx?.addressText}>
-              {locationCtx?.addressText || 'Select location'}
-            </span>
-          </button>
+            <MapPin size={14} className="text-primary-500 flex-shrink-0" />
+            <span className="font-semibold text-[var(--text-primary)]">Shahbad Markanda</span>
+            <span className="text-[var(--text-muted)]">136135</span>
+          </div>
 
           {/* Search Bar - Desktop */}
           <div className="hidden md:flex flex-1 max-w-md mx-4">
@@ -214,18 +210,15 @@ export function Navbar() {
             className="lg:hidden overflow-hidden border-t border-[var(--border-primary)]"
           >
             <div className="px-4 py-3 space-y-1">
-              {/* Location */}
-              <button
-                type="button"
-                onClick={() => {
-                  requestCurrentLocation().catch(console.error)
-                  setMobileMenuOpen(false)
-                }}
-                className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg hover:bg-[var(--interactive-hover)] transition-colors text-sm text-[var(--text-secondary)]"
+              {/* Service Area Badge - Mobile */}
+              <div
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--surface-secondary)] text-xs text-[var(--text-secondary)]"
+                title="Operational Service Area: Shahbad Markanda, Haryana (PIN 136135)"
               >
-                <MapPin size={16} className="text-primary-500" />
-                <span className="truncate">{locationCtx?.addressText || 'Select location'}</span>
-              </button>
+                <MapPin size={14} className="text-primary-500" />
+                <span className="font-semibold text-[var(--text-primary)]">Shahbad Markanda</span>
+                <span className="text-[var(--text-muted)]">136135</span>
+              </div>
 
               {navLinks.map((link) => (
                 <Link

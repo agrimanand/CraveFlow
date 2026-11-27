@@ -45,6 +45,13 @@ public class CartService {
 
     @Transactional
     public CartResponse addItem(String userEmail, AddToCartRequest request) {
+        if (request == null || request.foodItemId() == null) {
+            throw new BadRequestException("Food item ID is required.");
+        }
+        if (request.quantity() <= 0) {
+            throw new BadRequestException("Quantity must be greater than zero.");
+        }
+
         FoodItem foodItem = foodItemRepository.findById(request.foodItemId())
                 .orElseThrow(() -> new ResourceNotFoundException("Food item", "id", request.foodItemId()));
 
@@ -61,6 +68,8 @@ public class CartService {
         }
         cart.setRestaurant(foodItem.getRestaurant());
 
+        int addQty = Math.min(99, Math.max(1, request.quantity()));
+
         // Check if item already in cart
         CartItem existing = cart.getItems().stream()
                 .filter(ci -> ci.getFoodItem().getId().equals(foodItem.getId()))
@@ -68,12 +77,13 @@ public class CartService {
                 .orElse(null);
 
         if (existing != null) {
-            existing.setQuantity(existing.getQuantity() + request.quantity());
+            existing.setQuantity(Math.min(99, existing.getQuantity() + addQty));
+            existing.setUnitPrice(foodItem.getPrice());
         } else {
             CartItem newItem = CartItem.builder()
                     .cart(cart)
                     .foodItem(foodItem)
-                    .quantity(request.quantity())
+                    .quantity(addQty)
                     .unitPrice(foodItem.getPrice())
                     .build();
             cart.getItems().add(newItem);
@@ -85,6 +95,10 @@ public class CartService {
 
     @Transactional
     public CartResponse updateItemQuantity(String userEmail, UUID cartItemId, UpdateCartItemRequest request) {
+        if (request == null || request.quantity() <= 0) {
+            return removeItem(userEmail, cartItemId);
+        }
+
         Cart cart = getOrCreateCart(userEmail);
 
         CartItem item = cart.getItems().stream()
@@ -92,7 +106,12 @@ public class CartService {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item", "id", cartItemId));
 
-        item.setQuantity(request.quantity());
+        int newQty = Math.min(99, request.quantity());
+        item.setQuantity(newQty);
+        if (item.getFoodItem() != null && item.getFoodItem().getPrice() != null) {
+            item.setUnitPrice(item.getFoodItem().getPrice());
+        }
+
         cartRepository.save(cart);
         return toCartResponse(cart);
     }

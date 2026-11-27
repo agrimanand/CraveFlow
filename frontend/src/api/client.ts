@@ -62,7 +62,13 @@ apiClient.interceptors.response.use(
       }
     }
 
-    if (error.response?.status === 401 || error.response?.status === 403) {
+    const isAuthRequired =
+      error.response?.status === 401 ||
+      (error.response?.status === 403 &&
+        (typeof error.response?.data?.message === 'string' &&
+          error.response.data.message.toLowerCase().includes('authentication required')))
+
+    if (isAuthRequired) {
       // Token expired or invalid: purge stale credentials
       localStorage.removeItem('craveflow_token')
       localStorage.removeItem('craveflow_user')

@@ -75,7 +75,7 @@ export const restaurantDetails: Record<string, RestaurantDetail> = {
     hasOffer: true,
     offerText: '20% OFF up to ₹100',
     offerCode: 'CRAVE20',
-    address: '42, MG Road, Indiranagar, Bangalore 560038',
+    address: 'Shop 12, Main GT Road, Shahbad Markanda, Haryana 136135',
     openingHours: '11:00 AM – 11:00 PM (Mon–Sun)',
     menuCategories: ['Recommended', 'Burgers', 'Combos', 'Sides', 'Drinks', 'Desserts'],
     menuItems: [
@@ -375,7 +375,7 @@ export const restaurantDetails: Record<string, RestaurantDetail> = {
     hasOffer: true,
     offerText: 'Buy 1 Get 1 Free',
     offerCode: 'BOGO',
-    address: '15, Church Street, Bangalore 560001',
+    address: 'Shop 4, Model Town Market, Shahbad Markanda, Haryana 136135',
     openingHours: '12:00 PM – 11:30 PM (Mon–Sun)',
     menuCategories: ['Recommended', 'Pizza', 'Pasta', 'Sides', 'Drinks', 'Desserts'],
     menuItems: [

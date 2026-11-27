@@ -1,7 +1,7 @@
 # ==============================================================================
 # CraveFlow End-to-End Automated Verification Script
 # ==============================================================================
-$baseUrl = 'http://localhost:5173/api'
+$baseUrl = 'http://localhost:8081/api'
 Write-Host "=============================================" -ForegroundColor Cyan
 Write-Host "CRAVEFLOW COMPLETE E2E USER JOURNEY TEST" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Cyan
@@ -9,7 +9,8 @@ Write-Host "=============================================" -ForegroundColor Cyan
 # Step 1: Restaurant & Menu Discovery
 Write-Host "`n[Step 1] Public Restaurant & Menu Discovery..." -ForegroundColor Yellow
 $restaurants = Invoke-RestMethod -Uri "$baseUrl/restaurants"
-$rest = $restaurants.content[0]
+$rest = $restaurants.content | Where-Object { $_.name -like '*Markanda*' -or $_.name -like '*Dhaba*' } | Select-Object -First 1
+if (-not $rest) { $rest = $restaurants.content[0] }
 Write-Host "  -> Found $($restaurants.totalElements) restaurants. Testing with: '$($rest.name)' ($($rest.id))"
 
 $menu = Invoke-RestMethod -Uri "$baseUrl/restaurants/$($rest.id)/menu"
@@ -31,7 +32,21 @@ Write-Host "  -> Cart items: $($cartRes.items.Count), Total: ₹$($cartRes.total
 # Step 4: Checkout & Order Placement
 Write-Host "`n[Step 4] Checking out & Placing Order..." -ForegroundColor Yellow
 $addresses = Invoke-RestMethod -Uri "$baseUrl/addresses" -Headers $custHeaders
-$deliveryAddr = $addresses[0]
+$deliveryAddr = $addresses | Where-Object { $_.city -like '*Shahbad*' } | Select-Object -First 1
+if (-not $deliveryAddr) {
+    $newAddrBody = @{
+        label = "Home"
+        addressLine1 = "House No. 125, Model Town"
+        addressLine2 = "Near Gurudwara Sahib"
+        city = "Shahbad Markanda"
+        state = "Haryana"
+        postalCode = "136135"
+        latitude = 30.1708
+        longitude = 76.8711
+        isDefault = $true
+    } | ConvertTo-Json
+    $deliveryAddr = Invoke-RestMethod -Uri "$baseUrl/addresses" -Method Post -Body $newAddrBody -Headers $custHeaders -ContentType 'application/json'
+}
 Write-Host "  -> Delivery address: $($deliveryAddr.addressLine1), $($deliveryAddr.city)"
 
 $order = Invoke-RestMethod -Uri "$baseUrl/orders" -Method Post -Body (@{ deliveryAddressId = $deliveryAddr.id; specialInstructions = "Deliver to front desk" } | ConvertTo-Json) -Headers $custHeaders -ContentType 'application/json'
@@ -72,7 +87,7 @@ $delId = if ($accepted.id) { $accepted.id } else { $accepted.trackingId }
 Write-Host "  -> Order accepted! Assigned Delivery ID = $delId, Status = $($accepted.deliveryStatus)"
 
 # Telemetry update
-$locUpdate = Invoke-RestMethod -Uri "$baseUrl/delivery/tracking/$($order.id)/location" -Method Patch -Body (@{ latitude = 40.7135; longitude = -74.0050 } | ConvertTo-Json) -Headers $riderHeaders -ContentType 'application/json'
+$locUpdate = Invoke-RestMethod -Uri "$baseUrl/delivery/tracking/$($order.id)/location" -Method Patch -Body (@{ latitude = 30.1712; longitude = 76.8715 } | ConvertTo-Json) -Headers $riderHeaders -ContentType 'application/json'
 Write-Host "  -> Live GPS coordinate broadcasted: Lat $($locUpdate.latitude), Lng $($locUpdate.longitude)"
 
 # Rider progression
@@ -108,3 +123,4 @@ Write-Host "  -> First Order in Admin Dashboard: #$($adminDash.recentOrders[0].i
 Write-Host "`n=============================================" -ForegroundColor Green
 Write-Host "ALL E2E STAGES PASSED WITH 100% SUCCESS!" -ForegroundColor Green
 Write-Host "=============================================" -ForegroundColor Green
+

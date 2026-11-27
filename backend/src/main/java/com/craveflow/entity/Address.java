@@ -50,4 +50,8 @@ public class Address extends BaseEntity {
     @Builder.Default
     @Column(nullable = false)
     private boolean isDefault = false;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean isDeleted = false;
 }

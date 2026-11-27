@@ -527,7 +527,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("Process Cash on Delivery - Sets PENDING status and confirms order")
+    @DisplayName("Process Cash on Delivery - Sets PENDING status and keeps order in PLACED pending restaurant review")
     void processCashOnDelivery_success() {
         when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(customer));
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
@@ -537,8 +537,7 @@ class PaymentServiceTest {
         PaymentResponseDto response = paymentService.processCashOnDelivery("alice@test.com", order.getId());
 
         assertThat(response).isNotNull();
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
-        verify(orderRepository).save(order);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PLACED);
         verify(paymentRepository).save(any(Payment.class));
     }
 }

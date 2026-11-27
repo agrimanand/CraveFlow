@@ -39,6 +39,8 @@ export interface RestaurantResponse {
   categories: string[];
   hasOffer: boolean;
   offerText: string;
+  address?: string;
+  serviceableLocalities?: string;
 }
 
 export interface RestaurantDetailResponse extends RestaurantResponse {
@@ -141,6 +143,16 @@ export interface DeliveryPartnerSummaryDto {
   rating: number;
 }
 
+export type OrderStatus =
+  | 'PLACED'
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'READY_FOR_PICKUP'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | string;
+
 export interface DeliveryTrackingResponseDto {
   orderId: string;
   trackingId: string;
@@ -156,6 +168,9 @@ export interface DeliveryTrackingResponseDto {
   estimatedArrivalMinutes?: number;
   lastUpdatedAt: string;
   deliveryPartner?: DeliveryPartnerSummaryDto;
+  restaurantName?: string;
+  restaurantAddress?: string;
+  deliveryAddress?: string;
 }
 
 export interface OrderItemResponseDto {
@@ -197,9 +212,42 @@ export interface OrderResponseDto {
   totalAmount: number;
   specialInstructions: string;
   placedAt: string;
+  confirmedAt?: string;
+  preparingAt?: string;
+  readyForPickupAt?: string;
+  dispatchedAt?: string;
+  deliveredAt?: string;
+  cancelledAt?: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  transactionReference?: string;
   items: OrderItemResponseDto[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RestaurantDashboardStatsDto {
+  totalOrders: number;
+  todayOrders: number;
+  placedOrders: number;
+  confirmedOrders: number;
+  preparingOrders: number;
+  readyForPickupOrders: number;
+  outForDeliveryOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  totalRevenue: number;
+  restaurantId?: string;
+  restaurantName: string;
+}
+
+export interface RestaurantSummaryDto {
+  id: string;
+  name: string;
+  address: string;
+  isOpen: boolean;
+  isActive: boolean;
+  ownerEmail?: string;
 }
 
 // Component variant types

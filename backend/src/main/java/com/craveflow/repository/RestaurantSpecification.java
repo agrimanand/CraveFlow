@@ -66,16 +66,101 @@ public final class RestaurantSpecification {
     }
 
     /**
-     * Filter by cuisine/category name (exact case-insensitive match on RestaurantCategory.name).
+     * Filter by cuisine/category name: matches restaurant categories, descriptions, or food items.
      */
     public static Specification<Restaurant> hasCuisine(String cuisineName) {
         return (root, query, cb) -> {
             if (cuisineName == null || cuisineName.isBlank()) {
                 return cb.conjunction();
             }
-            jakarta.persistence.criteria.Join<Object, Object> categories = root.join("categories", jakarta.persistence.criteria.JoinType.INNER);
+            String raw = cuisineName.toLowerCase().trim();
+            String singular = raw.endsWith("s") && raw.length() > 3 ? raw.substring(0, raw.length() - 1) : raw;
+
+            jakarta.persistence.criteria.Join<Object, Object> categories = root.join("categories", jakarta.persistence.criteria.JoinType.LEFT);
+
+            java.util.List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
+
+            // 1. Direct or partial category name match
+            predicates.add(cb.like(cb.lower(categories.get("name")), "%" + raw + "%"));
+            predicates.add(cb.like(cb.lower(categories.get("name")), "%" + singular + "%"));
+
+            // 2. Semantic category mappings
+            if (raw.contains("burger")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%fast food%"));
+                predicates.add(cb.like(cb.lower(root.get("name")), "%burger%"));
+            }
+            if (raw.contains("pizza")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%pizza%"));
+                predicates.add(cb.like(cb.lower(root.get("name")), "%pizza%"));
+            }
+            if (raw.contains("asian") || raw.contains("sushi")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%chinese%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%asian%"));
+                predicates.add(cb.like(cb.lower(root.get("name")), "%wok%"));
+            }
+            if (raw.contains("mexican")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%mexican%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%chaat%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%snack%"));
+            }
+            if (raw.contains("healthy")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%thali%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%vegetarian%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%healthy%"));
+                predicates.add(cb.like(cb.lower(root.get("description")), "%healthy%"));
+                predicates.add(cb.like(cb.lower(root.get("description")), "%homestyle%"));
+            }
+            if (raw.contains("dessert") || raw.contains("sweet")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%mithai%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%sweet%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%dessert%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%bakery%"));
+            }
+            if (raw.contains("coffee") || raw.contains("caf")) {
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%caf%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%south indian%"));
+                predicates.add(cb.like(cb.lower(categories.get("name")), "%fast food%"));
+            }
+
+            // 3. Subquery matching dish names or food item categories
+            jakarta.persistence.criteria.Subquery<UUID> foodItemSubquery = query.subquery(UUID.class);
+            jakarta.persistence.criteria.Root<FoodItem> foodItemRoot = foodItemSubquery.from(FoodItem.class);
+            jakarta.persistence.criteria.Join<Object, Object> foodCatJoin = foodItemRoot.join("category", jakarta.persistence.criteria.JoinType.LEFT);
+
+            java.util.List<jakarta.persistence.criteria.Predicate> foodPreds = new java.util.ArrayList<>();
+            foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%" + raw + "%"));
+            foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%" + singular + "%"));
+            foodPreds.add(cb.like(cb.lower(foodCatJoin.get("name")), "%" + raw + "%"));
+            foodPreds.add(cb.like(cb.lower(foodCatJoin.get("name")), "%" + singular + "%"));
+
+            if (raw.contains("burger")) {
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%burger%"));
+            }
+            if (raw.contains("pizza")) {
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%pizza%"));
+            }
+            if (raw.contains("coffee")) {
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%coffee%"));
+            }
+            if (raw.contains("dessert") || raw.contains("sweet")) {
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%jamun%"));
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%jalebi%"));
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%cake%"));
+                foodPreds.add(cb.like(cb.lower(foodItemRoot.get("name")), "%kheer%"));
+                foodPreds.add(cb.like(cb.lower(foodCatJoin.get("name")), "%dessert%"));
+                foodPreds.add(cb.like(cb.lower(foodCatJoin.get("name")), "%sweet%"));
+            }
+
+            foodItemSubquery.select(foodItemRoot.get("restaurant").get("id"))
+                    .where(
+                            cb.isTrue(foodItemRoot.get("isAvailable")),
+                            cb.or(foodPreds.toArray(new jakarta.persistence.criteria.Predicate[0]))
+                    );
+
+            predicates.add(root.get("id").in(foodItemSubquery));
+
             query.distinct(true);
-            return cb.equal(cb.lower(categories.get("name")), cuisineName.toLowerCase());
+            return cb.or(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
     }
 
@@ -89,6 +174,23 @@ public final class RestaurantSpecification {
                             cb.isTrue(foodItemRoot.get("isVegetarian"))
                     );
             return root.get("id").in(vegSubquery);
+        };
+    }
+
+    /**
+     * Filter by Shahbad Markanda locality (e.g. "Model Town", "Ladwa Road", "All Shahbad Markanda").
+     */
+    public static Specification<Restaurant> servesLocality(String locality) {
+        return (root, query, cb) -> {
+            if (locality == null || locality.isBlank() || "All Shahbad Markanda".equalsIgnoreCase(locality.trim())) {
+                return cb.conjunction();
+            }
+            String pattern = "%" + locality.toLowerCase().trim() + "%";
+            return cb.or(
+                    cb.like(cb.lower(root.get("serviceableLocalities")), pattern),
+                    cb.like(cb.lower(root.get("address")), pattern),
+                    cb.like(cb.lower(root.get("serviceableLocalities")), "%all%")
+            );
         };
     }
 }

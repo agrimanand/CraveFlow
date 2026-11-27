@@ -76,8 +76,11 @@ export function RecommendedItems() {
   }
 
   return (
-    <section className="mt-8">
-      <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">You might also like</h3>
+    <section className="mt-8 pt-6 border-t border-[var(--border-secondary)]">
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-[var(--text-secondary)]">Recommended with your order (Optional)</h3>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">Click + Add to include any of these popular dishes in your cart</p>
+      </div>
       <motion.div
         className="grid grid-cols-2 sm:grid-cols-4 gap-3"
         variants={staggerContainer}

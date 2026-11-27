@@ -108,12 +108,12 @@ public class OrderController {
         return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "Update order status", description = "Updates order status following valid lifecycle transitions. Caller must be restaurant owner or admin.")
+    @Operation(summary = "Update order status", description = "Updates order status following valid lifecycle transitions. Caller must be restaurant owner/admin, platform admin, or assigned delivery partner.")
     @ApiResponse(responseCode = "200", description = "Order status updated successfully")
     @ApiResponse(responseCode = "400", description = "Invalid status transition or unauthorized update")
     @ApiResponse(responseCode = "404", description = "Order not found")
     @RequestMapping(value = "/{id}/status", method = {RequestMethod.PATCH, RequestMethod.PUT})
-    @PreAuthorize("hasRole('RESTAURANT_OWNER') or hasRole('ADMIN') or hasRole('DELIVERY_PARTNER')")
+    @PreAuthorize("hasRole('RESTAURANT_OWNER') or hasRole('RESTAURANT_ADMIN') or hasRole('ADMIN') or hasRole('SUPER_ADMIN') or hasRole('DELIVERY_PARTNER')")
     public ResponseEntity<OrderResponseDto> updateOrderStatus(
             Authentication authentication,
             @Parameter(description = "Order UUID") @PathVariable UUID id,

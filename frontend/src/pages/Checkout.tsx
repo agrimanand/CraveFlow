@@ -26,7 +26,7 @@ import type { AddressResponseDto } from '@/types'
 export function Checkout() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { items, totalItems, clearCart } = useCart()
+  const { items, totalItems, clearCart, appliedCoupon } = useCart()
   const { toast } = useToast()
   
   const [step, setStep] = useState(1)
@@ -37,7 +37,7 @@ export function Checkout() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true)
 
-  const pricing = useMemo(() => getTotal(items, null), [items])
+  const pricing = useMemo(() => getTotal(items, appliedCoupon), [items, appliedCoupon])
 
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -86,13 +86,20 @@ export function Checkout() {
       toast('error', 'Please select a delivery address')
       return
     }
+    if (items.length === 0) {
+      toast('error', 'Cannot place an order with an empty cart. Please add items first.')
+      navigate('/restaurants')
+      return
+    }
 
     setIsProcessing(true)
     try {
-      // 1. Create order on backend
+      // 1. Create order on backend (passing items as fallback sync)
       const order = await orderApi.placeOrder({
         deliveryAddressId: selectedAddress,
         specialInstructions: instructions || undefined,
+        couponCode: appliedCoupon?.code || undefined,
+        items: items.map((i) => ({ foodItemId: i.menuItemId, quantity: i.quantity })),
       })
 
       // 2. Handle Cash on Delivery
@@ -104,7 +111,7 @@ export function Checkout() {
         return
       }
 
-      // 3. Online payment (Card or UPI) via Razorpay
+      // 3. Online payment (Razorpay UPI & QR)
       try {
         const razorpayOrder = await paymentsApi.createRazorpayOrder(order.id)
         setIsProcessing(false)
@@ -114,7 +121,7 @@ export function Checkout() {
           amountInPaise: Math.round(razorpayOrder.amount * 100),
           currency: razorpayOrder.currency,
           razorpayOrderId: razorpayOrder.razorpayOrderId,
-          name: 'CraveFlow',
+          name: 'CraveFlow Shahbad',
           description: `Order #${order.id.slice(0, 8)}`,
           prefill: {
             name: user?.name,
@@ -130,7 +137,7 @@ export function Checkout() {
                 razorpaySignature: rzpRes.razorpay_signature,
               })
               await clearCart()
-              toast('success', 'Payment verified! Order confirmed.')
+              toast('success', 'UPI Payment verified! Order confirmed.')
               navigate(`/orders/${order.id}/track`)
             } catch (vErr: any) {
               setIsProcessing(false)
@@ -140,16 +147,37 @@ export function Checkout() {
             }
           },
           onDismiss: () => {
-            toast('info', 'Payment was closed. You can complete payment anytime from order tracking.')
-            clearCart()
-            navigate(`/orders/${order.id}/track`)
+            setIsProcessing(false)
+            toast('info', 'Payment window closed. Your items remain in the cart — you can retry UPI payment or switch to Cash on Delivery.')
           },
         })
       } catch (rzpErr: any) {
         setIsProcessing(false)
-        const errMsg = rzpErr.response?.data?.message || rzpErr.message || 'Payment gateway failed.'
-        toast('error', errMsg)
-        navigate(`/orders/${order.id}/track`)
+        const errMsg = rzpErr.response?.data?.message || rzpErr.message || ''
+        if (errMsg.toLowerCase().includes('keys are not configured') || errMsg.toLowerCase().includes('test keys')) {
+          const proceedCOD = window.confirm(
+            'Razorpay test keys are not configured on the server.\n\nWould you like to complete this order using Cash on Delivery instead?'
+          )
+          if (proceedCOD) {
+            try {
+              setIsProcessing(true)
+              await paymentsApi.processCashOnDelivery(order.id)
+              await clearCart()
+              toast('success', 'Order confirmed with Cash on Delivery!')
+              navigate(`/orders/${order.id}/track`)
+              return
+            } catch (codErr: any) {
+              setIsProcessing(false)
+              toast('error', codErr.response?.data?.message || 'Failed to confirm Cash on Delivery.')
+            }
+          } else {
+            toast('info', `Order #${order.id.slice(0, 8)} placed in pending status. You can view it from Order Tracking.`)
+            navigate(`/orders/${order.id}/track`)
+          }
+        } else {
+          toast('error', errMsg || 'Razorpay order creation failed.')
+          navigate(`/orders/${order.id}/track`)
+        }
       }
     } catch (error: any) {
       console.error('Failed to place order:', error)

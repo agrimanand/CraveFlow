@@ -5,6 +5,7 @@ import com.craveflow.dto.CreateAddressRequest;
 import com.craveflow.dto.UpdateAddressRequest;
 import com.craveflow.entity.Address;
 import com.craveflow.entity.User;
+import com.craveflow.exception.BadRequestException;
 import com.craveflow.exception.ResourceNotFoundException;
 import com.craveflow.mapper.AddressMapper;
 import com.craveflow.repository.AddressRepository;
@@ -19,6 +20,10 @@ import java.util.UUID;
 @Service
 public class AddressService {
 
+    public static final String SHAHBAD_CITY = "Shahbad Markanda";
+    public static final String SHAHBAD_STATE = "Haryana";
+    public static final String SHAHBAD_PINCODE = "136135";
+
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
     private final AddressMapper addressMapper;
@@ -31,32 +36,74 @@ public class AddressService {
         this.addressMapper = addressMapper;
     }
 
+    private String sanitizeAddressLine(String line) {
+        if (line == null) return null;
+        return line.replaceAll("(?i)\\s*,?\\s*bengaluru", "")
+                   .replaceAll("(?i)\\s*,?\\s*bangalore", "")
+                   .replaceAll("(?i)\\s*,?\\s*ambala", "")
+                   .trim();
+    }
+
+    private String sanitizeCity(String city) {
+        if (city == null || city.isBlank() ||
+                city.toLowerCase().contains("bangalore") ||
+                city.toLowerCase().contains("bengaluru") ||
+                city.toLowerCase().contains("ambala")) {
+            return SHAHBAD_CITY;
+        }
+        return city.trim();
+    }
+
+    private String sanitizeState(String state) {
+        if (state == null || state.isBlank() ||
+                state.toLowerCase().contains("karnataka")) {
+            return SHAHBAD_STATE;
+        }
+        return state.trim();
+    }
+
+    private String sanitizePostalCode(String postalCode) {
+        if (postalCode == null || postalCode.isBlank() ||
+                postalCode.startsWith("560")) {
+            return SHAHBAD_PINCODE;
+        }
+        return postalCode.trim();
+    }
+
     @Transactional
     public AddressResponseDto addAddress(String userEmail, CreateAddressRequest request) {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        boolean isFirstAddress = addressRepository.findByUserId(user.getId()).isEmpty();
+        List<Address> activeAddresses = addressRepository.findByUserIdAndIsDeletedFalse(user.getId());
+        boolean isFirstAddress = activeAddresses.isEmpty();
         boolean shouldBeDefault = request.isDefault() || isFirstAddress;
 
         if (shouldBeDefault && !isFirstAddress) {
             unsetExistingDefaultAddress(user.getId());
         }
 
-        Double lat = request.latitude() != null ? request.latitude() : 12.9716;
-        Double lng = request.longitude() != null ? request.longitude() : 77.5946;
+        Double lat = request.latitude() != null ? request.latitude() : 30.1708;
+        Double lng = request.longitude() != null ? request.longitude() : 76.8711;
+
+        String line1 = sanitizeAddressLine(request.addressLine1());
+        String line2 = sanitizeAddressLine(request.addressLine2());
+        String city = sanitizeCity(request.city());
+        String state = sanitizeState(request.state());
+        String postalCode = sanitizePostalCode(request.postalCode());
 
         Address address = Address.builder()
                 .user(user)
-                .label(request.label())
-                .addressLine1(request.addressLine1())
-                .addressLine2(request.addressLine2())
-                .city(request.city())
-                .state(request.state())
-                .postalCode(request.postalCode())
+                .label(request.label() != null && !request.label().isBlank() ? request.label().trim() : "Home")
+                .addressLine1(line1)
+                .addressLine2(line2)
+                .city(city)
+                .state(state)
+                .postalCode(postalCode)
                 .latitude(lat)
                 .longitude(lng)
                 .isDefault(shouldBeDefault)
+                .isDeleted(false)
                 .build();
 
         return addressMapper.toResponseDto(addressRepository.save(address));
@@ -67,7 +114,7 @@ public class AddressService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        return addressRepository.findByUserId(user.getId()).stream()
+        return addressRepository.findByUserIdAndIsDeletedFalse(user.getId()).stream()
                 .map(addressMapper::toResponseDto)
                 .toList();
     }
@@ -77,7 +124,7 @@ public class AddressService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
+        Address address = addressRepository.findByIdAndUserIdAndIsDeletedFalse(addressId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "id", addressId));
 
         return addressMapper.toResponseDto(address);
@@ -88,15 +135,15 @@ public class AddressService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
+        Address address = addressRepository.findByIdAndUserIdAndIsDeletedFalse(addressId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "id", addressId));
 
-        if (request.label() != null) address.setLabel(request.label());
-        if (request.addressLine1() != null) address.setAddressLine1(request.addressLine1());
-        if (request.addressLine2() != null) address.setAddressLine2(request.addressLine2());
-        if (request.city() != null) address.setCity(request.city());
-        if (request.state() != null) address.setState(request.state());
-        if (request.postalCode() != null) address.setPostalCode(request.postalCode());
+        if (request.label() != null) address.setLabel(request.label().trim());
+        if (request.addressLine1() != null) address.setAddressLine1(sanitizeAddressLine(request.addressLine1()));
+        if (request.addressLine2() != null) address.setAddressLine2(sanitizeAddressLine(request.addressLine2()));
+        if (request.city() != null) address.setCity(sanitizeCity(request.city()));
+        if (request.state() != null) address.setState(sanitizeState(request.state()));
+        if (request.postalCode() != null) address.setPostalCode(sanitizePostalCode(request.postalCode()));
         if (request.latitude() != null) address.setLatitude(request.latitude());
         if (request.longitude() != null) address.setLongitude(request.longitude());
 
@@ -115,20 +162,27 @@ public class AddressService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
+        Address address = addressRepository.findByIdAndUserIdAndIsDeletedFalse(addressId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "id", addressId));
 
-        addressRepository.delete(address);
+        List<Address> active = addressRepository.findByUserIdAndIsDeletedFalse(user.getId());
+        if (active.size() <= 1) {
+            throw new BadRequestException("Cannot delete your only saved address. Please add another address first.");
+        }
 
-        if (address.isDefault()) {
-            List<Address> remaining = addressRepository.findByUserId(user.getId());
-            // Filter out the one we just deleted just in case it's in the list
-            remaining = remaining.stream().filter(a -> !a.getId().equals(addressId)).toList();
-            if (!remaining.isEmpty()) {
-                Address newDefault = remaining.get(0);
-                newDefault.setDefault(true);
-                addressRepository.save(newDefault);
-            }
+        boolean wasDefault = address.isDefault();
+        address.setDeleted(true);
+        address.setDefault(false);
+        addressRepository.save(address);
+
+        if (wasDefault) {
+            active.stream()
+                    .filter(a -> !a.getId().equals(addressId))
+                    .findFirst()
+                    .ifPresent(newDefault -> {
+                        newDefault.setDefault(true);
+                        addressRepository.save(newDefault);
+                    });
         }
     }
 
@@ -137,7 +191,7 @@ public class AddressService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", userEmail));
 
-        Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
+        Address address = addressRepository.findByIdAndUserIdAndIsDeletedFalse(addressId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "id", addressId));
 
         if (!address.isDefault()) {
@@ -150,7 +204,7 @@ public class AddressService {
     }
 
     private void unsetExistingDefaultAddress(UUID userId) {
-        Optional<Address> currentDefault = addressRepository.findByUserIdAndIsDefaultTrue(userId);
+        Optional<Address> currentDefault = addressRepository.findByUserIdAndIsDefaultTrueAndIsDeletedFalse(userId);
         currentDefault.ifPresent(addr -> {
             addr.setDefault(false);
             addressRepository.save(addr);

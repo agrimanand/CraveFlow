@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import { PageTransition } from '@/components/common'
@@ -16,6 +16,7 @@ export function Register() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { login } = useAuth()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,7 +33,8 @@ export function Register() {
         { id: data.userId, name: data.name, email: data.email, role: data.role },
         data.accessToken
       )
-      navigate('/profile')
+      const redirect = searchParams.get('redirect') || '/profile'
+      navigate(redirect)
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to create account. Please try again.')
     } finally {

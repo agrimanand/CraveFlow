@@ -19,6 +19,7 @@ export interface RestaurantQueryParams {
   openNow?: boolean;
   cuisine?: string;
   vegetarianOnly?: boolean;
+  locality?: string;
   userLat?: number;
   userLng?: number;
 }
