@@ -2,14 +2,16 @@
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /build
 
-# Copy maven wrapper and pom.xml first for dependency caching
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw dependency:go-offline -B || true
+RUN apk add --no-cache ca-certificates curl bash maven && update-ca-certificates
 
-# Copy source code and build production jar
+ENV MAVEN_OPTS="-Xms64m -Xmx384m"
+
+# Copy pom.xml and source code
+COPY pom.xml ./
 COPY src src
-RUN ./mvnw clean package -DskipTests -B
+
+# Build production jar
+RUN mvn clean package -DskipTests -B
 
 # Stage 2: Minimal Production JRE Image
 FROM eclipse-temurin:21-jre-alpine
@@ -22,7 +24,7 @@ RUN apk add --no-cache ca-certificates && update-ca-certificates
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 # Copy built artifact
-COPY --from=builder /build/target/craveflow-backend-*.jar app.jar
+COPY --from=builder /build/target/app.jar app.jar
 
 # Set permissions
 RUN chown -R appuser:appgroup /app
@@ -31,6 +33,6 @@ USER appuser
 EXPOSE 8081
 
 ENV SPRING_PROFILES_ACTIVE=prod
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
+ENV JAVA_OPTS="-Xms128m -Xmx384m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dserver.port=${PORT:-8081} -jar app.jar"]

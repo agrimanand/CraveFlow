@@ -195,6 +195,13 @@ create table if not exists addresses (
         created_at datetime(6),
         placed_at datetime(6) not null,
         updated_at datetime(6),
+        confirmed_at datetime(6),
+        preparing_at datetime(6),
+        ready_for_pickup_at datetime(6),
+        dispatched_at datetime(6),
+        delivered_at datetime(6),
+        cancelled_at datetime(6),
+        delivery_address_snapshot varchar(255),
         coupon_id binary(16),
         delivery_address_id binary(16),
         id binary(16) not null,
@@ -296,7 +303,7 @@ create table if not exists addresses (
         password_hash varchar(255) not null,
         profile_image varchar(255),
         updated_by varchar(255),
-        role enum ('ADMIN','CUSTOMER','DELIVERY_PARTNER','RESTAURANT_OWNER') not null,
+        role varchar(20) not null,
         primary key (id)
     ) engine=InnoDB;
 
