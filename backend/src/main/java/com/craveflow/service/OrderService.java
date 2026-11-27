@@ -360,7 +360,7 @@ public class OrderService {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
 
-        if (user.getRole() != Role.ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
             throw new BadRequestException("You do not have permission to view orders for this restaurant.");
         }
 
@@ -542,7 +542,7 @@ public class OrderService {
     }
 
     private void validateOrderAccess(User user, Order order) {
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
             return;
         }
 

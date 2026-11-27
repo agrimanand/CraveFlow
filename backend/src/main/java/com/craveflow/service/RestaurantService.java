@@ -244,7 +244,7 @@ public class RestaurantService {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
 
-        if (user.getRole() != Role.ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
             throw new BadRequestException("You do not have permission to manage this restaurant's menu.");
         }
 
@@ -268,7 +268,7 @@ public class RestaurantService {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
 
-        if (user.getRole() != Role.ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && !restaurant.getOwner().getId().equals(user.getId())) {
             throw new BadRequestException("You do not have permission to manage this restaurant.");
         }
 

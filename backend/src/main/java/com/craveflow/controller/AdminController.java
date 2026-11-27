@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
@@ -105,6 +106,7 @@ public class AdminController {
 
     @Operation(summary = "List all customer orders across platform")
     @GetMapping("/orders")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<PagedResponse<OrderSummaryResponseDto>> getAllOrders(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
@@ -172,7 +174,7 @@ public class AdminController {
                     .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", requestedRestaurantId));
             if (!isSuperAdmin) {
                 if (targetRestaurant.getOwner() == null || !targetRestaurant.getOwner().getId().equals(user.getId())) {
-                    throw new BadRequestException("You are not authorized to view metrics for this restaurant.");
+                    throw new AccessDeniedException("You are not authorized to view metrics for this restaurant.");
                 }
             }
             activeRestaurantId = targetRestaurant.getId();
@@ -270,7 +272,7 @@ public class AdminController {
                 Restaurant r = restaurantRepository.findById(requestedRestaurantId)
                         .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", requestedRestaurantId));
                 if (r.getOwner() == null || !r.getOwner().getId().equals(user.getId())) {
-                    throw new BadRequestException("Unauthorized access to restaurant orders.");
+                    throw new AccessDeniedException("Unauthorized access to restaurant orders.");
                 }
             }
             targetRestaurantId = requestedRestaurantId;
